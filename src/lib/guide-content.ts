@@ -123,6 +123,55 @@ export const GUIDE: GuideRole[] = [
         ],
       },
       {
+        id: "generique",
+        title: "Payer moins cher ses médicaments",
+        points: [
+          "Sur la page de votre ordonnance, « Payer moins cher » indique, pour chaque médicament, s'il existe un générique : la même substance au même dosage, souvent beaucoup moins cher.",
+          "Vous voyez le prix déclaré par les pharmacies de votre ville, celle qui l'a en stock, son téléphone, et l'économie possible.",
+          "Votre pharmacien peut vous délivrer le générique sans nouvelle ordonnance — sauf si le médecin a écrit « non substituable », ce que l'écran affiche en clair.",
+          "Un prix affiché « à confirmer » date de plus de deux mois : appelez l'officine avant de vous déplacer.",
+        ],
+      },
+      {
+        id: "analyses-resultats",
+        title: "Comprendre ses résultats d'analyses",
+        points: [
+          "Vos résultats arrivent chiffrés : chaque valeur avec son unité et les normes du laboratoire qui l'a faite.",
+          "Les valeurs hors normes sont signalées par la couleur et par le mot (bas, élevé, très bas, très élevé).",
+          "Cliquez sur le nom d'une analyse pour voir son évolution dans le temps, avec la bande des valeurs normales.",
+          "Seul votre médecin peut interpréter ces résultats : une valeur hors normes n'est pas forcément une maladie. En cas de valeur dangereuse, il est prévenu le jour même.",
+        ],
+      },
+      {
+        id: "references",
+        title: "Quand votre médecin vous adresse ailleurs",
+        points: [
+          "La lettre de référence apparaît dans « Mes soins » : téléchargez-la en PDF et emportez-la chez le spécialiste ou à l'hôpital.",
+          "Elle dit pourquoi vous êtes adressé, ce qui a déjà été fait et ce qui est attendu : vous n'avez rien à réexpliquer, et on ne refait pas les examens déjà faits.",
+          "La réponse du médecin consulté (la contre-référence) revient dans votre dossier, avec ce que votre médecin habituel doit poursuivre.",
+        ],
+      },
+      {
+        id: "programme-suivi",
+        title: "Mon programme de suivi (maladie chronique)",
+        points: [
+          "Si votre médecin vous suit pour une maladie au long cours (tension, diabète, drépanocytose, asthme…), la rubrique « Mon suivi » affiche ce qui est attendu de vous : mesures à relever, analyses à refaire, prochaine consultation.",
+          "Ce qui est en retard est signalé, et vous recevez un rappel. Vos objectifs (tension, HbA1c…) sont affichés avec votre dernière valeur.",
+          "Des conseils pratiques accompagnent chaque programme. Votre médecin est prévenu si vous ne donnez plus de nouvelles.",
+        ],
+      },
+      {
+        id: "cmu",
+        title: "Adhérer à la CMU et la renouveler",
+        points: [
+          "Rubrique « Mes informations », bloc CMU : saisissez votre commune, choisissez votre mutuelle, cochez les personnes du ménage à couvrir.",
+          "Le montant exact s'affiche avant de payer (cotisation par personne × nombre de personnes, pour 12 mois) ; vous payez par Wave, Orange Money, Free Money ou carte, et recevez un reçu.",
+          "Attention : la mutuelle applique une période d'observation (90 jours en général). L'écran vous donne la date à partir de laquelle vos soins seront pris en charge.",
+          "Fajma transmet votre demande à la mutuelle, qui délivre votre numéro d'adhérent. Ensuite, votre prise en charge est proposée automatiquement à chaque rendez-vous.",
+          "Deux mois avant la fin, vous êtes prévenu : le renouvellement, lui, n'a pas de période d'observation.",
+        ],
+      },
+      {
         id: "dossier-rubriques",
         title: "Se repérer dans son dossier",
         points: [
@@ -245,6 +294,37 @@ export const GUIDE: GuideRole[] = [
         ],
       },
       {
+        id: "references-pro",
+        title: "Adresser un patient (référence)",
+        steps: [
+          "À l'issue de la consultation, « Adresser à un confrère » : choisissez un confrère inscrit ou nommez la structure (poste de santé, centre de santé, hôpital régional ou national, privé), la ville et le délai (programmée, 48 h, urgente).",
+          "Écrivez le motif, l'examen clinique, ce que vous avez déjà fait (c'est ce qui évite de tout refaire) et ce que vous attendez. Joignez les documents que le patient vous a partagés.",
+          "Onglet « Références » : « Patients adressés » (à recevoir, puis à répondre) et « Mes références » (avec la réponse quand elle revient).",
+          "Quand la réponse arrive sur papier, saisissez-la vous-même : elle reste au dossier du patient.",
+        ],
+        tip: "La contre-référence est ce qui manque le plus souvent : dites surtout ce que le médecin référent doit poursuivre.",
+      },
+      {
+        id: "suivi-chronique",
+        title: "Suivre une maladie chronique",
+        steps: [
+          "Depuis la fiche d'un patient, « Ouvrir un programme de suivi » : choisissez la maladie, le protocole propose les mesures, les analyses, le rythme des consultations et les objectifs.",
+          "Adaptez-les à ce patient avant de valider : ils sont alors figés dans sa fiche.",
+          "Onglet « Suivi chronique » : vos patients suivis, ce qui est en retard chez chacun, et où ils en sont de leurs objectifs.",
+          "Les patients perdus de vue (plus aucune mesure ni consultation depuis deux fois l'intervalle prévu) remontent en premier : rappelez-les.",
+        ],
+      },
+      {
+        id: "analyses-pro",
+        title: "Prescrire des analyses et lire les résultats",
+        points: [
+          "Cochez des bilans courants (NFS, bilan rénal, hépatique, lipidique, prénatal, paludisme…) : le laboratoire retrouve les lignes exactes à remplir, et les résultats vous reviennent chiffrés.",
+          "Chaque valeur porte les normes du laboratoire et son repère ; une valeur critique vous prévient par notification et SMS le jour même.",
+          "Fiche patient, « Évolution biologique » : la courbe de chaque paramètre mesuré au moins deux fois.",
+          "En rédigeant une ordonnance, si vous écrivez un nom de marque, la dénomination commune vous est proposée en un clic : le patient pourra acheter le générique le moins cher.",
+        ],
+      },
+      {
         id: "journee",
         title: "La journée de consultation",
         points: [
@@ -358,6 +438,17 @@ export const GUIDE: GuideRole[] = [
         ],
       },
       {
+        id: "prix",
+        title: "Vos prix et disponibilités",
+        steps: [
+          "« Mes prix et disponibilités » : choisissez un produit, sa présentation (le générique ou une marque), le prix de la boîte, et cochez « En stock ».",
+          "Les patients voient alors votre officine quand ils cherchent un générique moins cher dans votre ville — avec votre nom, votre adresse et votre téléphone.",
+          "Sur chaque ordonnance reçue, l'équivalent que vous avez en stock est signalé avec l'écart de prix : vous pouvez le proposer de vive voix.",
+          "Tenez les prix à jour : au-delà de 60 jours, ils s'affichent « à confirmer » aux patients.",
+        ],
+        tip: "Les lignes marquées « non substituable » par le médecin ne proposent jamais d'équivalent : délivrez exactement le produit prescrit.",
+      },
+      {
         id: "officine",
         title: "Votre officine",
         points: [
@@ -384,6 +475,17 @@ export const GUIDE: GuideRole[] = [
           "Dans votre fiche, indiquez ce que vous faites : analyses, imagerie, ou les deux. Pour l'imagerie, cochez les examens que vous réalisez (radio, échographie, scanner, IRM…) : les patients ne vous verront que pour ceux-là, ce qui évite les déplacements inutiles.",
         ],
         tip: "Recherchez une demande par sa référence (LAB-…) ou le nom du patient.",
+      },
+      {
+        id: "resultats-chiffres",
+        title: "Saisir un compte rendu chiffré",
+        steps: [
+          "Quand le médecin a coché des bilans, les lignes à remplir sont déjà à l'écran, avec l'unité et l'intervalle de référence proposés (adaptés au sexe du patient quand il compte).",
+          "Saisissez les valeurs. Corrigez les bornes si votre automate en a d'autres : ce sont les vôtres qui seront enregistrées avec le résultat et affichées au patient.",
+          "Ajoutez un bilan complet ou une analyse isolée si vous avez fait plus que demandé.",
+          "« Enregistrer en brouillon » ne prévient personne. « Valider et envoyer » clôt la demande, informe le patient et le médecin, et alerte le prescripteur si une valeur est critique.",
+        ],
+        tip: "Les analyses qualitatives (sérologies, groupe sanguin, ECBU, goutte épaisse…) se choisissent dans une liste ; précisez le germe, le titre ou l'espèce en commentaire.",
       },
       {
         id: "fiche",
