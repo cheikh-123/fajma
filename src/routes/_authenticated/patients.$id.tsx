@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { LazyMeasurementsChart as MeasurementsChart } from "@/components/care/LazyMeasurementsChart";
 import { LabTrend } from "@/components/labs/LabTrend";
+import { EnrolFollowUp } from "@/components/pro/EnrolFollowUp";
 import { LabValuesTable } from "@/components/labs/LabValuesTable";
 import { formatMeasurement } from "@/lib/measurements";
 import type { Measurement, MeasurementKind } from "@/api/care";
@@ -225,6 +226,9 @@ function PatientFilePage() {
                 <PatientMeasurements items={data.measurements ?? []} />
               </Card>
             )}
+            <Card title="Suivi au long cours" icon={Activity}>
+              <EnrolFollowUp patientId={data.patient.id} />
+            </Card>
             {(data.lab_trends ?? []).length > 0 && (
               <Card title="Évolution biologique" icon={TrendingUp}>
                 <LabTrends patientId={data.patient.id} trends={data.lab_trends ?? []} />

@@ -66,6 +66,8 @@ class AuditEvent(BaseModel):
         ("referral_received", "Référence reçue par le destinataire"),
         ("referral_viewed", "Lettre de référence consultée"),
         ("counter_referral", "Contre-référence rédigée"),
+        ("followup_started", "Programme de suivi ouvert"),
+        ("followup_stopped", "Programme de suivi arrêté"),
         ("admin_partner_saved", "Partenaire modifié (administration)"),
         ("admin_campaign_saved", "Campagne sponsorisée modifiée (administration)"),
         ("admin_support_closed", "Demande d'aide traitée (administration)"),

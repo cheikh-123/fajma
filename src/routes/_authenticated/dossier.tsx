@@ -53,6 +53,7 @@ import { MeasurementsSection } from "@/components/care/MeasurementsSection";
 import { MedicationRemindersSection } from "@/components/care/MedicationRemindersSection";
 import { LabOrdersSection } from "@/components/labs/LabOrdersSection";
 import { ReferralsSection } from "@/components/care/ReferralsSection";
+import { FollowUpSection } from "@/components/care/FollowUpSection";
 import { PushToggle } from "@/components/PushToggle";
 import { CoverageSection } from "@/components/CoverageSection";
 import { CarnetSection } from "@/components/CarnetSection";
@@ -121,6 +122,7 @@ const ANCHORS: Record<string, Rubric> = {
   references: "soins",
   medicaments: "suivi",
   suivi: "suivi",
+  programme: "suivi",
   carnet: "suivi",
   urgence: "informations",
   documents: "informations",
@@ -414,6 +416,7 @@ function DossierPage() {
               <IssuedDocumentsSection />
             </div>
             <div className={rubric === "suivi" ? "space-y-8" : "hidden"}>
+              <FollowUpSection />
               <MedicationRemindersSection prescriptions={data.prescriptions} />
               <MeasurementsSection />
               <CarnetSection />

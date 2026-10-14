@@ -19,6 +19,7 @@ import {
 import { useState } from "react";
 import { z } from "zod";
 import {
+  Activity,
   MessageSquareText,
   Share2,
   LogOut,
@@ -85,6 +86,7 @@ import { PrescriptionPreview } from "@/components/pro/PrescriptionPreview";
 import { LabOrderAction } from "@/components/pro/LabOrderAction";
 import { ReferralAction } from "@/components/pro/ReferralAction";
 import { ReferralsPanel } from "@/components/pro/ReferralsPanel";
+import { FollowUpPanel } from "@/components/pro/FollowUpPanel";
 import { MoveAppointmentForm } from "@/components/MoveAppointmentForm";
 import { SecretariatPanel } from "@/components/pro/SecretariatPanel";
 import { PrescriptionHeaderPanel } from "@/components/pro/PrescriptionHeaderPanel";
@@ -150,6 +152,7 @@ const TABS = [
   { id: "ordonnances", label: "Ordonnances", icon: FileSignature },
   { id: "avis", label: "Avis écrits", icon: MessageSquareText },
   { id: "references", label: "Références", icon: Share2 },
+  { id: "suivi", label: "Suivi chronique", icon: Activity },
   { id: "equipe", label: "Secrétariat et remplacements", icon: Users },
   { id: "finances", label: "Finances", icon: Wallet },
   { id: "securite", label: "Sécurité", icon: ShieldCheck },
@@ -168,6 +171,7 @@ export const Route = createFileRoute("/_authenticated/pro")({
             "ordonnances",
             "avis",
             "references",
+            "suivi",
             "equipe",
             "finances",
             "securite",
@@ -697,6 +701,12 @@ function DoctorDashboard({ profile }: { profile: Profile }) {
       {tab === "references" && (
         <div className="mt-6">
           <ReferralsPanel />
+        </div>
+      )}
+
+      {tab === "suivi" && (
+        <div className="mt-6">
+          <FollowUpPanel />
         </div>
       )}
 

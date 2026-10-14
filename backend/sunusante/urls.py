@@ -28,6 +28,7 @@ from payments.plans import public_plans
 
 from accounts.security import admin_login
 
+from care import followup as care_followup
 from care import views as care
 from labs import results as lab_results
 from labs import views as labs
@@ -98,6 +99,7 @@ patient_urls = [
     path("measurements", care.my_measurements),
     path("measurements/<uuid:measurement_id>/delete", care.delete_measurement),
     path("medication-reminders", care.my_medication_reminders),
+    path("followup", care_followup.my_programs),
     path("medication-reminders/<uuid:reminder_id>", care.update_medication_reminder),
     path("profile", accounts.update_profile),
     path("relatives", accounts.relatives),
@@ -196,6 +198,9 @@ pro_urls = [
     path("consultation-types/<uuid:type_id>", pro.update_consultation_type),
     path("consultation-types/<uuid:type_id>/delete", pro.delete_consultation_type),
     path("waitlist-count", pro.my_waitlist_count),
+    path("followup", care_followup.pro_programs),
+    path("followup/protocols", care_followup.protocols_catalog),
+    path("followup/<uuid:program_id>", care_followup.pro_update_program),
     path("referrals", referrals.my_referrals),
     path("referrals/targets", referrals.referral_targets),
     path("appointments/<uuid:appointment_id>/referral", referrals.create_referral),

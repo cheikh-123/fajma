@@ -46,3 +46,55 @@ class MedicationReminder(BaseModel):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+class FollowUpProgram(BaseModel):
+    """
+    Programme de suivi d'une maladie chronique : le médecin inscrit son patient, et Fajma tient le
+    calendrier à sa place — mesures à relever, examens à refaire, consultation à reprendre.
+
+    Le protocole de départ vient de `care/programs.py` ; les rythmes et les objectifs sont **copiés dans
+    la fiche** à l'inscription, parce qu'un médecin les adapte souvent (une tension cible plus basse chez
+    un insuffisant rénal, un contrôle plus rapproché au début). Modifier le protocole plus tard ne change
+    donc pas les programmes déjà ouverts.
+
+    Un patient « perdu de vue » (ni mesure ni consultation depuis deux fois l'intervalle prévu) est
+    signalé au médecin : c'est le premier problème du suivi au long cours, bien avant les objectifs.
+    """
+
+    patient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="followup_programs")
+    relative = models.ForeignKey("accounts.Relative", null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    doctor = models.ForeignKey("directory.Doctor", on_delete=models.PROTECT, related_name="followup_programs")
+    condition_code = models.CharField(max_length=30, help_text="Code de medical/conditions.py")
+    label = models.CharField(max_length=120)
+    started_on = models.DateField()
+    active = models.BooleanField(default=True)
+    stopped_on = models.DateField(null=True, blank=True)
+    stop_reason = models.CharField(max_length=200, blank=True)
+
+    # Protocole retenu pour ce patient (copié puis modifiable).
+    measurement_rules = models.JSONField(default=list, blank=True)  # [{kind, every_days, label}]
+    lab_rules = models.JSONField(default=list, blank=True)  # [{code, every_days}]
+    visit_days = models.PositiveSmallIntegerField(default=91)
+    targets = models.JSONField(default=dict, blank=True)
+    note = models.CharField(max_length=300, blank=True)
+
+    # Suivi des rappels : pas plus d'un rappel patient tous les trois jours, ni plus d'une alerte
+    # « perdu de vue » par mois au médecin.
+    last_reminder_at = models.DateTimeField(null=True, blank=True)
+    lost_alert_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["patient", "relative", "condition_code"],
+                condition=models.Q(active=True),
+                name="one_active_program_per_condition",
+            )
+        ]
+        indexes = [models.Index(fields=["doctor", "active"]), models.Index(fields=["patient", "active"])]
+
+    @property
+    def subject_name(self) -> str:
+        return self.relative.full_name if self.relative else self.patient.full_name
