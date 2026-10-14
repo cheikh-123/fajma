@@ -505,6 +505,8 @@ export type PatientFile = {
   documents: { id: string; title: string; category: string; created_at: string }[];
   measurements?: import("./care").Measurement[];
   lab_orders?: import("./labs").LabOrder[];
+  /** Paramètres biologiques mesurés au moins deux fois : traçables en courbe. */
+  lab_trends?: { code: string; label: string; unit: string; count: number }[];
   notes: { id: string; content: string; created_at: string }[];
   recalls: { id: string; due_date: string; message: string; sent: boolean }[];
   stats: { total: number; no_show: number; completed: number };

@@ -18,6 +18,7 @@ from sunusante.uploads import decode_upload, store
 
 from . import imaging
 from .models import LabOrder, Laboratory, LaboratoryMember
+from .results import result_dict
 
 
 def lab_dict(lab: Laboratory) -> dict:
@@ -50,6 +51,7 @@ def order_dict(o: LabOrder, *, for_lab: bool = False) -> dict:
         "modality_label": imaging.label(o.modality) if o.modality else None,
         "contrast": o.contrast,
         "instructions": o.instructions or None,
+        "requested": list(o.requested or []),
         "urgent": o.urgent,
         "status": o.status,
         "status_label": o.get_status_display(),
@@ -58,6 +60,8 @@ def order_dict(o: LabOrder, *, for_lab: bool = False) -> dict:
         "received_at": iso(o.received_at),
         "completed_at": iso(o.completed_at),
         "result_note": o.result_note or None,
+        # Compte rendu chiffré (labs/results.py) : vide pour une imagerie ou un ancien résultat scanné.
+        "values": [result_dict(r) for r in o.values.all()],
         "doctor": {"id": str(o.doctor_id), "full_name": o.doctor.full_name},
         "laboratory": lab_dict(o.laboratory) if o.laboratory else None,
         "for_relative": o.relative.full_name if o.relative else None,
@@ -77,7 +81,7 @@ def order_dict(o: LabOrder, *, for_lab: bool = False) -> dict:
 
 
 def _orders():
-    return LabOrder.objects.select_related("doctor", "patient", "relative", "laboratory").prefetch_related("results")
+    return LabOrder.objects.select_related("doctor", "patient", "relative", "laboratory").prefetch_related("results", "values")
 
 
 # ── Médecin ──────────────────────────────────────────────────────────
@@ -105,12 +109,14 @@ def prescribe(request, appointment_id):
     if kind == "imagerie" and modality not in imaging.CODES:
         raise ApiError("Type d'examen d'imagerie inconnu")
     contrast = bool(data.get("contrast")) and kind == "imagerie"
+    requested, requested_text = _requested_codes(data) if kind == "analyses" else ([], "")
     order = LabOrder.objects.create(
         appointment=appt,
         doctor=doctor,
         patient=appt.patient,
         relative=appt.relative,
-        tests=get_str(data, "tests", required=True, min_len=3, max_len=2000),
+        tests=_tests_text(data, requested_text),
+        requested=requested,
         instructions=get_str(data, "instructions", max_len=300) or "",
         urgent=bool(data.get("urgent")),
         kind=kind,
@@ -129,6 +135,47 @@ def prescribe(request, appointment_id):
 
         result["safety"] = check_imaging(appt.patient, appt.relative, modality, contrast)
     return Response(result)
+
+
+def _requested_codes(data: dict) -> tuple[list[str], str]:
+    """
+    {panels: [codes de bilans], codes: [codes d'analyses]} → la liste des analyses demandées et son
+    texte lisible. Un bilan coché ajoute toutes ses lignes, sans doublon et dans l'ordre du catalogue.
+    """
+    from . import analytes
+
+    panels = data.get("panels") or []
+    codes = data.get("codes") or []
+    if not isinstance(panels, list) or not isinstance(codes, list):
+        raise ApiError("Bilans ou analyses invalides")
+    wanted: list[str] = []
+    for panel_code in panels[:12]:
+        panel = analytes.BY_PANEL.get(str(panel_code))
+        if not panel:
+            raise ApiError(f"Bilan inconnu : {panel_code}")
+        wanted += list(panel.analytes)
+    for code in codes[:60]:
+        if str(code) not in analytes.CODES:
+            raise ApiError(f"Analyse inconnue : {code}")
+        wanted.append(str(code))
+    ordered = [a.code for a in analytes.ANALYTES if a.code in set(wanted)]
+    if not ordered:
+        return [], ""
+    chosen_panels = [analytes.BY_PANEL[str(p)] for p in panels if str(p) in analytes.BY_PANEL]
+    covered = {code for panel in chosen_panels for code in panel.analytes}
+    lines = [panel.label for panel in chosen_panels] + [analytes.label_of(c) for c in ordered if c not in covered]
+    return ordered, "\n".join(f"- {line}" for line in lines)
+
+
+def _tests_text(data: dict, requested_text: str) -> str:
+    """Texte de la demande : celui du médecin, ou la liste des bilans cochés."""
+    written = get_str(data, "tests", max_len=2000)
+    if written and requested_text:
+        return f"{written}\n{requested_text}"[:2000]
+    text = written or requested_text
+    if not text or len(text) < 3:
+        raise ApiError("Indiquez les analyses demandées (texte libre ou bilans cochés)")
+    return text[:2000]
 
 
 def orders_for_doctor(doctor, patient) -> list[dict]:

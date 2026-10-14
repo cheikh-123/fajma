@@ -29,6 +29,7 @@ from payments.plans import public_plans
 from accounts.security import admin_login
 
 from care import views as care
+from labs import results as lab_results
 from labs import views as labs
 from support import views as support
 from family import views as family
@@ -105,6 +106,7 @@ patient_urls = [
     path("emergency-card", emergency.my_emergency_settings),
     path("medical-record", record_export.my_medical_record),
     path("medical-record/fhir", fhir.my_record_fhir),
+    path("lab-history", lab_results.my_lab_history),
     path("renewals", renewals.my_renewals),
     path("renewals/<uuid:renewal_id>/cancel", renewals.cancel_renewal),
     path("access-log", audit.my_access_log),
@@ -144,6 +146,7 @@ pro_urls = [
     path("appointments/new", appointments.pro_new_appointment),
     path("appointments/<uuid:appointment_id>/lab-order", labs.prescribe),
     path("lab-orders/<uuid:order_id>/cancel", labs.cancel_order),
+    path("patients/<uuid:patient_id>/lab-history", lab_results.patient_lab_history),
     path("appointments/<uuid:appointment_id>/move", appointments.pro_move_appointment),
     path("known-patients", appointments.pro_known_patients),
     path("export/appointments.csv", exports.pro_appointments_csv),
@@ -365,6 +368,7 @@ urlpatterns = [
     path("api/pro/acts", billing.acts_catalog),
     path("api/appointments/<uuid:appointment_id>/care-sheet", billing.care_sheet),
     path("api/imaging/modalities", labs.imaging_modalities),
+    path("api/labs/analytes", lab_results.analytes_catalog),
     path("api/pro/declarations", core_epidemio.my_declarations),
     path("api/pro/declarations/<uuid:notification_id>", core_epidemio.mark_declared),
     # Relais communautaires (personnes suivies sans téléphone ni internet)
@@ -406,6 +410,7 @@ urlpatterns = [
         path("orders/<uuid:order_id>/send", labs.send_to_lab),
         path("orders/<uuid:order_id>/receive", labs.lab_receive),
         path("orders/<uuid:order_id>/result", labs.lab_result),
+        path("orders/<uuid:order_id>/values", lab_results.enter_results),
         path("laboratories", labs.laboratories),
         path("dashboard", labs.lab_dashboard),
         path("mine", labs.my_laboratories),

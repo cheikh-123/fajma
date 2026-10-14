@@ -16,8 +16,11 @@ import {
   Pill,
   StickyNote,
   Trash2,
+  TrendingUp,
 } from "lucide-react";
 import { LazyMeasurementsChart as MeasurementsChart } from "@/components/care/LazyMeasurementsChart";
+import { LabTrend } from "@/components/labs/LabTrend";
+import { LabValuesTable } from "@/components/labs/LabValuesTable";
 import { formatMeasurement } from "@/lib/measurements";
 import type { Measurement, MeasurementKind } from "@/api/care";
 import { toast } from "sonner";
@@ -222,6 +225,11 @@ function PatientFilePage() {
                 <PatientMeasurements items={data.measurements ?? []} />
               </Card>
             )}
+            {(data.lab_trends ?? []).length > 0 && (
+              <Card title="Évolution biologique" icon={TrendingUp}>
+                <LabTrends patientId={data.patient.id} trends={data.lab_trends ?? []} />
+              </Card>
+            )}
             {(data.lab_orders ?? []).length > 0 && (
               <Card title={`Analyses prescrites (${data.lab_orders?.length})`} icon={FlaskConical}>
                 <ul className="divide-y divide-sunu-line text-sm">
@@ -241,6 +249,7 @@ function PatientFilePage() {
                       {o.result_note && (
                         <p className="mt-1 text-xs text-sunu-ink/70">{o.result_note}</p>
                       )}
+                      {o.values.length > 0 && <LabValuesTable values={o.values} />}
                       {o.results.map((d) => (
                         <a
                           key={d.id}
@@ -542,5 +551,43 @@ function Card({
       </h2>
       {children}
     </section>
+  );
+}
+
+/**
+ * Paramètres biologiques suivis : un seul graphique à la fois (le premier par défaut), pour ne pas
+ * charger dix courbes dans une fiche déjà longue.
+ */
+function LabTrends({
+  patientId,
+  trends,
+}: {
+  patientId: string;
+  trends: { code: string; label: string; unit: string; count: number }[];
+}) {
+  const [code, setCode] = useState(trends[0]!.code);
+  return (
+    <div>
+      <div className="flex flex-wrap gap-1">
+        {trends.map((t) => (
+          <button
+            key={t.code}
+            type="button"
+            onClick={() => setCode(t.code)}
+            aria-pressed={code === t.code}
+            className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${
+              code === t.code
+                ? "border-sunu-green bg-sunu-green text-white"
+                : "border-sunu-line text-sunu-ink/70 hover:border-sunu-green"
+            }`}
+          >
+            {t.label} ({t.count})
+          </button>
+        ))}
+      </div>
+      <div className="mt-2">
+        <LabTrend code={code} patientId={patientId} />
+      </div>
+    </div>
   );
 }

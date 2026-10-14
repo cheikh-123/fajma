@@ -11,6 +11,8 @@ import { HelpLink } from "@/components/HelpLink";
 import { SecuritySection } from "@/components/SecuritySection";
 import { CredentialsPanel } from "@/components/pro/CredentialsPanel";
 import { LabEditor } from "@/components/labs/LabEditor";
+import { ResultEntry } from "@/components/labs/ResultEntry";
+import { LabValuesTable } from "@/components/labs/LabValuesTable";
 import { ThemeToggle } from "@/lib/theme";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 import { ageAt } from "@/lib/prescription-text";
@@ -214,6 +216,10 @@ function OrderCard({ order }: { order: LabOrder }) {
           Prélèvement effectué
         </button>
       )}
+      {order.kind === "analyses" &&
+        (order.status === "received" ||
+          order.status === "sent" ||
+          order.status === "completed") && <ResultEntry order={order} />}
       {(order.status === "received" || order.status === "sent") && (
         <div className="mt-2 grid gap-1.5">
           <input
@@ -250,9 +256,13 @@ function OrderCard({ order }: { order: LabOrder }) {
       )}
       {order.status === "completed" && (
         <p className="mt-2 text-xs text-sunu-teal">
+          {order.values.length > 0 && `${order.values.length} paramètre(s) · `}
           {order.results.length} fichier(s) envoyé(s) le{" "}
           {order.completed_at ? formatDate(order.completed_at) : ""}
         </p>
+      )}
+      {order.status === "completed" && order.values.length > 0 && order.kind !== "analyses" && (
+        <LabValuesTable values={order.values} />
       )}
     </article>
   );

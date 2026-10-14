@@ -8,20 +8,9 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { FlaskConical, ScanLine } from "lucide-react";
 import { toast } from "sonner";
-import { getImagingModalities, prescribeLabs } from "@/api/labs";
+import { getAnalytes, getImagingModalities, prescribeLabs } from "@/api/labs";
 import type { SafetyResult } from "@/api/safety";
 import { SafetyAlerts } from "@/components/pro/SafetyAlerts";
-
-const COMMON_TESTS = [
-  "NFS",
-  "Glycémie à jeun",
-  "HbA1c",
-  "Créatininémie",
-  "Bilan lipidique",
-  "Goutte épaisse (paludisme)",
-  "Test de grossesse (β-HCG)",
-  "ECBU",
-];
 
 const field = "rounded-lg border border-sunu-line bg-sunu-card px-3 py-2 text-sm";
 const chip = "rounded-md border border-sunu-line px-2 py-0.5 hover:border-sunu-green";
@@ -35,21 +24,31 @@ export function LabOrderAction({ appointmentId }: { appointmentId: string }) {
   const [instructions, setInstructions] = useState("");
   const [urgent, setUrgent] = useState(false);
   const [safety, setSafety] = useState<SafetyResult | null>(null);
+  // Analyses demandées par leur code : bilans cochés et analyses ajoutées une à une. Le laboratoire
+  // retrouve ainsi les lignes exactes à remplir, et le résultat devient chiffré au lieu d'un PDF.
+  const [panels, setPanels] = useState<string[]>([]);
+  const [codes, setCodes] = useState<string[]>([]);
   const { data: modalities } = useQuery({
     queryKey: ["imaging-modalities"],
     queryFn: getImagingModalities,
     staleTime: Infinity,
-    enabled: open,
+    enabled: open && kind === "imagerie",
+  });
+  const { data: catalog } = useQuery({
+    queryKey: ["analytes"],
+    queryFn: getAnalytes,
+    staleTime: Infinity,
+    enabled: open && kind === "analyses",
   });
   const current = (modalities ?? []).find((m) => m.code === modality);
   const send = useMutation({
     mutationFn: () =>
       prescribeLabs(appointmentId, {
-        tests,
+        tests: tests || undefined,
         instructions: instructions || undefined,
         urgent,
         kind,
-        ...(kind === "imagerie" ? { modality, contrast } : {}),
+        ...(kind === "imagerie" ? { modality, contrast } : { panels, codes }),
       }),
     onSuccess: (o) => {
       const where = kind === "imagerie" ? "son centre d'imagerie" : "son laboratoire";
@@ -60,11 +59,15 @@ export function LabOrderAction({ appointmentId }: { appointmentId: string }) {
         setOpen(false);
         setTests("");
         setInstructions("");
+        setPanels([]);
+        setCodes([]);
       }
     },
     onError: (e) => toast.error(e.message),
   });
   const add = (t: string) => setTests(tests ? `${tests}, ${t}` : t);
+  const togglePanel = (code: string) =>
+    setPanels(panels.includes(code) ? panels.filter((c) => c !== code) : [...panels, code]);
   const pickModality = (code: string) => {
     setModality(code);
     setContrast(false);
@@ -105,6 +108,8 @@ export function LabOrderAction({ appointmentId }: { appointmentId: string }) {
               setTests("");
               setInstructions("");
               setSafety(null);
+              setPanels([]);
+              setCodes([]);
             }}
             className={`flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1 font-semibold ${
               kind === value ? "bg-sunu-green text-white" : "text-sunu-ink/70"
@@ -146,21 +151,86 @@ export function LabOrderAction({ appointmentId }: { appointmentId: string }) {
         </>
       )}
 
-      <div className="flex flex-wrap gap-1">
-        {(kind === "imagerie" ? (current?.examples ?? []) : COMMON_TESTS).map((t) => (
-          <button type="button" key={t} onClick={() => add(t)} className={chip}>
-            + {t}
-          </button>
-        ))}
-      </div>
+      {kind === "imagerie" ? (
+        <div className="flex flex-wrap gap-1">
+          {(current?.examples ?? []).map((t) => (
+            <button type="button" key={t} onClick={() => add(t)} className={chip}>
+              + {t}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <>
+          <p className="font-semibold text-sunu-ink/60">Bilans courants</p>
+          <div className="flex flex-wrap gap-1">
+            {(catalog?.panels ?? []).map((pan) => (
+              <button
+                type="button"
+                key={pan.code}
+                onClick={() => togglePanel(pan.code)}
+                aria-pressed={panels.includes(pan.code)}
+                className={`rounded-md border px-2 py-0.5 ${
+                  panels.includes(pan.code)
+                    ? "border-sunu-green bg-sunu-green text-white"
+                    : "border-sunu-line hover:border-sunu-green"
+                }`}
+              >
+                {pan.label}
+              </button>
+            ))}
+          </div>
+          <label className="font-semibold text-sunu-ink/60">
+            Ajouter une analyse précise
+            <select
+              value=""
+              onChange={(e) => {
+                const code = e.target.value;
+                if (code && !codes.includes(code)) setCodes([...codes, code]);
+              }}
+              className={`mt-0.5 w-full ${field}`}
+            >
+              <option value="">— Choisir —</option>
+              {(catalog?.groups ?? []).map((g) => (
+                <optgroup key={g.code} label={g.label}>
+                  {(catalog?.analytes ?? [])
+                    .filter((a) => a.group === g.code)
+                    .map((a) => (
+                      <option key={a.code} value={a.code}>
+                        {a.label}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          {codes.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {codes.map((code) => (
+                <button
+                  type="button"
+                  key={code}
+                  onClick={() => setCodes(codes.filter((c) => c !== code))}
+                  className="rounded-md border border-sunu-green bg-sunu-green/10 px-2 py-0.5 font-semibold text-sunu-green"
+                >
+                  {(catalog?.analytes ?? []).find((a) => a.code === code)?.label ?? code} ×
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      )}
       <textarea
-        required
-        minLength={3}
+        required={kind === "imagerie" || (panels.length === 0 && codes.length === 0)}
+        minLength={kind === "imagerie" ? 3 : 0}
         rows={2}
         value={tests}
         onChange={(e) => setTests(e.target.value)}
-        placeholder={kind === "imagerie" ? "Examen demandé et indication" : "Analyses demandées"}
-        aria-label={kind === "imagerie" ? "Examen demandé" : "Analyses demandées"}
+        placeholder={
+          kind === "imagerie"
+            ? "Examen demandé et indication"
+            : "Précisions (indication, analyses hors catalogue)"
+        }
+        aria-label={kind === "imagerie" ? "Examen demandé" : "Précisions"}
         className={field}
       />
       <input

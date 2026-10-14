@@ -7,6 +7,8 @@ import { useState } from "react";
 import { FlaskConical, FileText, ScanLine } from "lucide-react";
 import { toast } from "sonner";
 import { listLaboratories, listMyLabOrders, sendLabOrder, type LabOrder } from "@/api/labs";
+import { LabValuesTable } from "./LabValuesTable";
+import { LabTrend } from "./LabTrend";
 import { formatDate } from "@/lib/datetime";
 
 const STATUS_CLS: Record<LabOrder["status"], string> = {
@@ -38,6 +40,8 @@ function LabOrderCard({ order }: { order: LabOrder }) {
   const qc = useQueryClient();
   const [choosing, setChoosing] = useState(order.status === "prescribed");
   const [city, setCity] = useState("");
+  // Paramètre dont on regarde l'évolution (clic sur son nom dans le tableau).
+  const [trend, setTrend] = useState<string | null>(null);
   const imaging = order.kind === "imagerie";
   const { data: labs } = useQuery({
     queryKey: ["laboratories", city, order.kind, order.modality],
@@ -95,6 +99,22 @@ function LabOrderCard({ order }: { order: LabOrder }) {
           {order.laboratory.phone ? ` · ${order.laboratory.phone}` : ""}
           {order.laboratory.opening_hours ? ` · ${order.laboratory.opening_hours}` : ""}
         </p>
+      )}
+      {order.values.length > 0 && (
+        <>
+          <LabValuesTable values={order.values} onPickCode={setTrend} />
+          {trend && (
+            <div className="mt-2">
+              <LabTrend code={trend} />
+              <button
+                onClick={() => setTrend(null)}
+                className="mt-1 text-xs font-semibold text-sunu-green"
+              >
+                Masquer la courbe
+              </button>
+            </div>
+          )}
+        </>
       )}
       {order.results.length > 0 && (
         <div className="mt-3 grid gap-1">

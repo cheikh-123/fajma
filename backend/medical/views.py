@@ -21,6 +21,7 @@ from sunusante.api import ApiError, ScopedThrottle, body, forbidden, get_choice,
 from directory.models import Doctor
 
 from care.views import measurements_for_doctor
+from labs.results import codes_measured as lab_codes_measured
 from labs.views import orders_for_doctor
 
 from .prescriptions import create_prescription, prescription_dict
@@ -374,6 +375,8 @@ def patient_file(request, patient_id):
             # Mesures à domicile (tension, glycémie, poids) et analyses prescrites par ce médecin.
             "measurements": measurements_for_doctor(patient),
             "lab_orders": orders_for_doctor(doctor, patient),
+            # Paramètres biologiques mesurés au moins deux fois : traçables en courbe.
+            "lab_trends": lab_codes_measured(patient),
             "stats": {
                 "total": appointments.count(),
                 "no_show": appointments.filter(status="no_show").count(),
