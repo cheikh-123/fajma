@@ -124,6 +124,12 @@ def paydunya_webhook(request):
     topup = CreditTopUp.objects.filter(provider_token=token).select_related("link__sponsor", "link__beneficiary").first()
     if topup:
         return JsonResponse({"ok": True, "status": sync_topup(topup)})
+    from insurance.cmu import sync_enrollment
+    from insurance.models import MutuelleEnrollment
+
+    enrollment = MutuelleEnrollment.objects.filter(provider_token=token).select_related("mutuelle__insurer", "user").first()
+    if enrollment:
+        return JsonResponse({"ok": True, "status": sync_enrollment(enrollment)})
     return JsonResponse({"ok": True, "status": None})
 
 

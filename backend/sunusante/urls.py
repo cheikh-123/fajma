@@ -14,6 +14,7 @@ from directory import views as directory
 from directory import views_pro as pro
 from carnet import views as carnet
 from expertise import views as expertise
+from insurance import cmu
 from insurance import views as insurance
 from medical import issued
 from medical import views as medical
@@ -302,6 +303,9 @@ admin_urls = [
     path("announcements", backoffice.announcements),
     path("settings", backoffice.platform_settings),
     path("act-letters", billing.admin_act_letters),
+    path("mutuelles", cmu.admin_mutuelles),
+    path("cmu", cmu.admin_enrollments),
+    path("cmu/<uuid:enrollment_id>", cmu.admin_decide_enrollment),
     path("staff", backoffice.staff),
     path("me", backoffice.my_admin_access),
 ]
@@ -330,6 +334,9 @@ insurance_urls = [
     path("coverages", insurance.my_coverages),
     path("coverages/<uuid:coverage_id>/delete", insurance.delete_coverage),
     path("pro", insurance.pro_insurers),
+    path("mutuelles", cmu.list_mutuelles),
+    path("cmu", cmu.my_enrollments),
+    path("cmu/<uuid:enrollment_id>/refresh", cmu.refresh_enrollment),
 ]
 
 pharmacy_urls = [

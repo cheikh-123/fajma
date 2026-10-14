@@ -56,6 +56,7 @@ import { ReferralsSection } from "@/components/care/ReferralsSection";
 import { FollowUpSection } from "@/components/care/FollowUpSection";
 import { PushToggle } from "@/components/PushToggle";
 import { CoverageSection } from "@/components/CoverageSection";
+import { CmuSection } from "@/components/care/CmuSection";
 import { CarnetSection } from "@/components/CarnetSection";
 import { IssuedDocumentsSection } from "@/components/IssuedDocumentsSection";
 import { AccessLogSection, PhoneVerification } from "@/components/AccountTrust";
@@ -126,6 +127,7 @@ const ANCHORS: Record<string, Rubric> = {
   carnet: "suivi",
   urgence: "informations",
   documents: "informations",
+  cmu: "informations",
   securite: "compte",
 };
 
@@ -425,6 +427,7 @@ function DossierPage() {
               <HealthProfileSection />
               <EmergencyCardSection />
               <DocumentsSection />
+              <CmuSection />
               <CoverageSection />
             </div>
             <div className={rubric === "compte" ? "space-y-8" : "hidden"}>

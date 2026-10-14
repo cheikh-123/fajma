@@ -62,6 +62,7 @@ import { PharmaciesAdmin } from "@/components/admin/PharmaciesAdmin";
 import { PharmacyMembersAdmin } from "@/components/admin/PharmacyMembersAdmin";
 import { ReviewModeration } from "@/components/admin/ReviewModeration";
 import { SupportAdmin } from "@/components/admin/SupportAdmin";
+import { CmuAdmin } from "@/components/admin/CmuAdmin";
 import { UsersAdmin } from "@/components/admin/UsersAdmin";
 import {
   ActLettersAdmin,
@@ -277,7 +278,12 @@ function AdminPage() {
           {current === "tableau" && (
             <TableauDeBord data={data} todo={todo} onGo={setRubric} allowed={allowed} />
           )}
-          {current === "valider" && <AValider data={data} onOpenDoctor={setDoctor360} />}
+          {current === "valider" && (
+            <>
+              <AValider data={data} onOpenDoctor={setDoctor360} />
+              <CmuAdmin />
+            </>
+          )}
           {current === "utilisateurs" && <UsersAdmin />}
           {current === "reseau" && (
             <Reseau data={data} tab={tab} setTab={setTab} onOpenDoctor={setDoctor360} />

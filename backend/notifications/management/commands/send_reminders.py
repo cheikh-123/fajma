@@ -38,6 +38,9 @@ class Command(BaseCommand):
         from care.followup import send_followup_reminders
 
         followups = send_followup_reminders(now)
+        from insurance.cmu import send_cmu_reminders
+
+        cmu = send_cmu_reminders(now)
         from medical.renewals import send_renewal_reminders
 
         renewals = send_renewal_reminders(now)
@@ -56,7 +59,7 @@ class Command(BaseCommand):
         self.stdout.write(
             f"rappels : {queued} planifiés, {sent} envoyés, {failed} en échec ; {recalls} rappels patients ; "
             f"{vaccines} rappels vaccins ; {prenatal} rappels prénataux ; {medications} rappels de médicaments ; "
-            f"{renewals} rappels de renouvellement ; {followups} rappels de suivi chronique ; "
+            f"{renewals} rappels de renouvellement ; {followups} rappels de suivi chronique ; {cmu} rappels CMU ; "
             f"{expiring} justificatifs à renouveler ; {family} rappels de recharge famille ; {overdue} avis écrits sans réponse remboursés"
         )
 
