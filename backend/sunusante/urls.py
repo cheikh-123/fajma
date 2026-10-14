@@ -36,6 +36,7 @@ from family import views as family
 from econsult import views as econsult
 from community import views as community
 from partners import views as partners
+from referrals import views as referrals
 from medical import ai_notes
 from medical import emergency, fhir, record_export, renewals
 from insurance import billing
@@ -109,6 +110,7 @@ patient_urls = [
     path("lab-history", lab_results.my_lab_history),
     path("renewals", renewals.my_renewals),
     path("renewals/<uuid:renewal_id>/cancel", renewals.cancel_renewal),
+    path("referrals", referrals.my_patient_referrals),
     path("access-log", audit.my_access_log),
     path("notifications", notifications.my_notifications),
     path("notifications/read", notifications.mark_notifications_read),
@@ -194,6 +196,13 @@ pro_urls = [
     path("consultation-types/<uuid:type_id>", pro.update_consultation_type),
     path("consultation-types/<uuid:type_id>/delete", pro.delete_consultation_type),
     path("waitlist-count", pro.my_waitlist_count),
+    path("referrals", referrals.my_referrals),
+    path("referrals/targets", referrals.referral_targets),
+    path("appointments/<uuid:appointment_id>/referral", referrals.create_referral),
+    path("referrals/<uuid:referral_id>/cancel", referrals.cancel_referral),
+    path("referrals/<uuid:referral_id>/received", referrals.mark_received),
+    path("referrals/<uuid:referral_id>/answer", referrals.answer_referral),
+    path("referrals/<uuid:referral_id>/paper-answer", referrals.record_paper_answer),
 ]
 
 payment_urls = [
@@ -215,6 +224,7 @@ document_urls = [
     path("prescriptions/verify", medical.verify_prescription),
     path("issued", issued.my_issued_documents),
     path("issued/<uuid:document_id>", issued.get_issued_document),
+    path("referrals/<uuid:referral_id>", referrals.get_referral),
 ]
 
 message_urls = [

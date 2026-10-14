@@ -20,6 +20,7 @@ import { useState } from "react";
 import { z } from "zod";
 import {
   MessageSquareText,
+  Share2,
   LogOut,
   Calendar,
   Video,
@@ -82,6 +83,8 @@ import { OnboardingChecklist } from "@/components/pro/OnboardingChecklist";
 import { RenewalsPanel } from "@/components/pro/RenewalsPanel";
 import { PrescriptionPreview } from "@/components/pro/PrescriptionPreview";
 import { LabOrderAction } from "@/components/pro/LabOrderAction";
+import { ReferralAction } from "@/components/pro/ReferralAction";
+import { ReferralsPanel } from "@/components/pro/ReferralsPanel";
 import { MoveAppointmentForm } from "@/components/MoveAppointmentForm";
 import { SecretariatPanel } from "@/components/pro/SecretariatPanel";
 import { PrescriptionHeaderPanel } from "@/components/pro/PrescriptionHeaderPanel";
@@ -146,6 +149,7 @@ const TABS = [
   { id: "profil", label: "Profil et cabinet", icon: UserRound },
   { id: "ordonnances", label: "Ordonnances", icon: FileSignature },
   { id: "avis", label: "Avis écrits", icon: MessageSquareText },
+  { id: "references", label: "Références", icon: Share2 },
   { id: "equipe", label: "Secrétariat et remplacements", icon: Users },
   { id: "finances", label: "Finances", icon: Wallet },
   { id: "securite", label: "Sécurité", icon: ShieldCheck },
@@ -163,6 +167,7 @@ export const Route = createFileRoute("/_authenticated/pro")({
             "profil",
             "ordonnances",
             "avis",
+            "references",
             "equipe",
             "finances",
             "securite",
@@ -689,6 +694,12 @@ function DoctorDashboard({ profile }: { profile: Profile }) {
 
       {tab === "avis" && <AsyncPanel />}
 
+      {tab === "references" && (
+        <div className="mt-6">
+          <ReferralsPanel />
+        </div>
+      )}
+
       {tab === "equipe" && (
         <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 [&>*]:min-w-0">
           <SecretariatPanel />
@@ -977,6 +988,7 @@ function DoctorApptCard({
             <VaccineAction appointmentId={appt.id} />
             <IssueDocumentAction appointmentId={appt.id} />
             <LabOrderAction appointmentId={appt.id} />
+            <ReferralAction appointmentId={appt.id} patientId={appt.patient_id} />
           </div>
         )}
       {(onConfirm || onCancel || onDone) &&

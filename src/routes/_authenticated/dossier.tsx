@@ -52,6 +52,7 @@ import { EmailSetting } from "@/components/EmailSetting";
 import { MeasurementsSection } from "@/components/care/MeasurementsSection";
 import { MedicationRemindersSection } from "@/components/care/MedicationRemindersSection";
 import { LabOrdersSection } from "@/components/labs/LabOrdersSection";
+import { ReferralsSection } from "@/components/care/ReferralsSection";
 import { PushToggle } from "@/components/PushToggle";
 import { CoverageSection } from "@/components/CoverageSection";
 import { CarnetSection } from "@/components/CarnetSection";
@@ -117,6 +118,7 @@ const RUBRICS: { id: Rubric; label: string; icon: typeof FileText }[] = [
 const ANCHORS: Record<string, Rubric> = {
   analyses: "soins",
   ordonnances: "soins",
+  references: "soins",
   medicaments: "suivi",
   suivi: "suivi",
   carnet: "suivi",
@@ -408,6 +410,7 @@ function DossierPage() {
                 )}
               </section>
               <LabOrdersSection />
+              <ReferralsSection />
               <IssuedDocumentsSection />
             </div>
             <div className={rubric === "suivi" ? "space-y-8" : "hidden"}>

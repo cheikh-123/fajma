@@ -111,6 +111,7 @@ INSTALLED_APPS = [
     "community",
     "partners",
     "backoffice",
+    "referrals",
 ]
 
 MIDDLEWARE = [
