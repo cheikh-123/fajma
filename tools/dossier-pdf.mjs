@@ -54,7 +54,7 @@ const body = chapters.map(section).join("");
 // Repères affichés en couverture. Chiffres vérifiables : nombre de tests réellement exécutés, versions du
 // socle technique, et la conclusion de l'inventaire des licences (chapitre 7).
 const FACTS = [
-  ["429", "tests automatisés, SQLite et PostgreSQL"],
+  ["538", "tests automatisés, SQLite et PostgreSQL"],
   ["Django 6.1", "PostgreSQL 17 · React 19"],
   ["0", "composant sous copyleft fort"],
   ["10", "chapitres + annexe des licences"],
@@ -188,22 +188,22 @@ const rows = (pages) =>
     .join("");
 
 // ── Premier passage : mesurer ────────────────────────────────────────
-// Chaque chapitre commence sur une page neuve (page-break-before) : le rendre seul donne donc exactement le
-// nombre de pages qu'il occupera dans le document complet. On compte plutôt que d'estimer à partir des
-// hauteurs, qui se trompe dès qu'un tableau refuse d'être coupé en deux.
-const counts = [];
-for (const c of chapters) counts.push(await pageCount(section(c)));
+// On mesure des **débuts de document** cumulés (chapitre 1, puis 1+2, puis 1+2+3…) et non chaque chapitre
+// séparément : rendu seul, un chapitre qui s'arrête juste au bas d'une page en produit une de plus que dans
+// le document assemblé, et le sommaire se décalait alors d'une page à partir de là. On compte les pages
+// plutôt que de les estimer à partir des hauteurs, qui se trompe dès qu'un tableau refuse d'être coupé.
+const upTo = [];
+let assembled = "";
+for (const c of chapters) {
+  assembled += section(c);
+  upTo.push(await pageCount(assembled));
+}
 // Les pages d'ouverture : la longueur du sommaire ne dépend pas de la valeur des numéros, seulement de leur
 // présence, d'où les numéros provisoires.
-const front = await pageCount(cover("—") + toc(rows(counts.map(() => 99))));
+const front = await pageCount(cover("—") + toc(rows(chapters.map(() => 99))));
 
-const starts = [];
-let at = front + 1;
-for (const n of counts) {
-  starts.push(at);
-  at += n;
-}
-const TOTAL_PAGES = at - 1;
+const starts = chapters.map((_, i) => front + 1 + (i === 0 ? 0 : upTo[i - 1]));
+const TOTAL_PAGES = front + upTo[upTo.length - 1];
 
 // ── Second passage : le document définitif, avec les vrais numéros ───
 await render(cover(TOTAL_PAGES) + toc(rows(starts)) + body, OUT);

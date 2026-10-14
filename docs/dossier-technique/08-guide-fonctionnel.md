@@ -572,3 +572,153 @@ juriste et l'Ordre des médecins.
   renvoie vers « Aide et contact » pour écrire à l'équipe. Liens aussi depuis la page « Aide et contact » et le
   pied de page de l'accueil.
 - Contenu : `src/lib/guide-content.ts`, à tenir à jour à chaque évolution d'un écran.
+
+## 8.22 Le générique moins cher, et où le trouver
+
+Le prix des médicaments est la première raison d'une ordonnance non honorée. Un princeps et son générique
+contiennent la même substance active au même dosage ; l'écart de prix va souvent de un à quatre.
+
+**Le pharmacien** (espace pharmacie, « Mes prix et disponibilités ») choisit un produit dans le catalogue
+national, sa présentation (la dénomination commune — le générique — ou une marque), saisit le prix de la boîte
+et indique s'il l'a en stock. Un prix non mis à jour depuis 60 jours s'affiche « à confirmer » : il reste un
+ordre de grandeur, mais l'écran dit qu'il faut le vérifier.
+
+**Le patient** (page de son ordonnance, « Payer moins cher ») voit, ligne par ligne :
+
+1. ce que le médecin a écrit, et s'il s'agit d'une marque ou du générique ;
+2. la substance active (dénomination commune) et les autres présentations existantes ;
+3. l'équivalent le moins cher déclaré dans sa ville, son prix, l'officine qui l'a, son téléphone, et si elle
+   est de garde ;
+4. l'économie possible, et le total sur l'ordonnance entière.
+
+Il peut changer de ville. Les prix affichés viennent des officines partenaires — du catalogue qu'elles
+tiennent, ou d'une réponse récente à une demande de disponibilité. **Fajma n'invente aucun prix.**
+
+**Le médecin**, pendant qu'il rédige, est averti quand il a écrit un nom de marque : la dénomination commune
+lui est proposée en un clic (« prescrire en DCI »), ce qui laisse le patient acheter n'importe quel générique
+équivalent.
+
+**Règle absolue** : quand le médecin a coché « non substituable », rien n'est proposé, ni au patient, ni au
+pharmacien — l'écran affiche la mention en clair. Le pharmacien, de son côté, voit sur chaque ordonnance
+reçue l'équivalent qu'il a lui-même en stock, avec l'écart de prix, pour le proposer de vive voix.
+
+## 8.23 Résultats d'analyses chiffrés et courbes
+
+Avant, un compte rendu d'analyses n'était qu'un fichier et une note libre : impossible de savoir si une valeur
+était hors normes, ni de suivre son évolution.
+
+**Le médecin** coche des bilans courants (numération formule sanguine, bilan rénal, hépatique, lipidique,
+prénatal, recherche de paludisme, inflammatoire, hémostase, thyroïdien, dépistage de la drépanocytose, bilan
+du diabète) et ajoute au besoin des analyses une à une. La demande part avec la liste exacte des paramètres.
+
+**Le laboratoire** retrouve ces lignes déjà présentes à l'écran, avec l'unité et l'intervalle de référence
+proposés — adaptés au sexe du patient quand il change les bornes (hémoglobine, créatinine, gamma-GT…). Le
+biologiste saisit les valeurs et **corrige les bornes si son automate en a d'autres** : ce sont les siennes
+qui sont enregistrées avec le résultat. Il peut enregistrer un brouillon (personne n'est prévenu) puis
+valider et envoyer. Les analyses qualitatives (sérologies, groupe sanguin, ECBU, goutte épaisse, GeneXpert…)
+se choisissent dans une liste fermée, avec un commentaire libre.
+
+**Repères.** Chaque ligne est marquée : normal, bas, élevé, très bas, très élevé — par la couleur **et** par
+le mot, parce qu'une couleur seule ne se voit pas sur tous les écrans. Une **valeur critique** (potassium à
+7 mmol/L, hémoglobine à 6 g/dL, plaquettes à 40 000/mm³, INR à 6…) prévient le médecin prescripteur le jour
+même, par notification et par SMS.
+
+**Courbes.** Le patient clique sur un paramètre pour voir son évolution dans le temps, avec la bande des
+valeurs normales en fond et la tendance (en hausse, en baisse, stable). Le médecin a la même courbe dans la
+fiche patient, pour les paramètres mesurés au moins deux fois.
+
+Catalogue : 74 analyses et 12 bilans (`backend/labs/analytes.py`). Les intervalles proposés ne servent qu'à
+la saisie ; **à faire valider par un biologiste avant la mise en service**.
+
+## 8.24 Référence et contre-référence
+
+C'est le document de liaison de la pyramide sanitaire sénégalaise (poste de santé → centre de santé → hôpital
+régional → hôpital national). Sans lui, le patient monte avec un bout de papier et redescend sans rien : le
+premier soignant ne sait pas ce qui a été fait, et le suivi se perd.
+
+**Le soignant qui adresse** remplit, à l'issue de la consultation : le destinataire (un confrère inscrit sur
+Fajma, ou une structure qu'il nomme librement), le niveau et la ville, le délai (programmée, sous 48 heures,
+urgente), le motif, l'histoire et l'examen clinique, **ce qu'il a déjà fait** (examens, traitements — ce qui
+évite de tout refaire) et ce qu'il attend du confrère. Il peut joindre des documents que le patient lui a
+partagés. Ses mentions (n° d'Ordre, cabinet, signature, cachet) sont figées sur la lettre.
+
+**Le confrère destinataire** voit le patient arriver dans son espace (onglet « Références »), accuse réception
+— le référent et le patient en sont informés — ouvre les documents joints, puis répond par la
+**contre-référence** : diagnostic retenu, ce qui a été trouvé et fait, traitement, et surtout **ce que le
+médecin référent doit poursuivre**. Le référent et le patient sont prévenus.
+
+**Quand la structure n'est pas sur Fajma**, la lettre est le papier que le patient emporte : un PDF de deux
+feuilles, la lettre et un volet contre-référence à remplir à la main. Quand la réponse revient, le référent la
+saisit lui-même (« Saisir la réponse reçue sur papier ») : elle reste au dossier du patient.
+
+Une lettre urgente part aussi par SMS au confrère. Une lettre peut être annulée tant qu'aucune réponse n'est
+arrivée. Toute lecture par un médecin est inscrite au journal d'audit.
+
+## 8.25 Programme de suivi des maladies chroniques
+
+Les mesures, les rappels et les alertes existaient ; le **programme** manquait — c'est-à-dire ce qui est
+attendu, à quel rythme, et le constat qu'un patient a décroché.
+
+**Le médecin**, depuis la fiche d'un patient, ouvre un programme : hypertension artérielle, diabète,
+drépanocytose, asthme, maladie rénale chronique, infection à VIH, tuberculose en traitement, anémie chronique,
+suivi en santé mentale. Le protocole propose aussitôt :
+
+- les **mesures** à relever à domicile et leur fréquence (tension une fois par semaine, glycémie trois fois
+  par semaine dont une à jeun, poids tous les mois…) ;
+- les **analyses** à refaire et tous les combien (HbA1c tous les trois mois, créatinine une fois par an…) ;
+- le **rythme des consultations** ;
+- les **objectifs chiffrés** (tension sous 140/90, HbA1c sous 7 %, hémoglobine au-dessus de 7 g/dL…) ;
+- les **conseils** affichés au patient (regarder ses pieds chaque soir, boire beaucoup quand il fait chaud,
+  ne pas arrêter le traitement d'un coup…).
+
+Le médecin **adapte** rythme et objectifs avant de valider — une tension cible plus basse chez un insuffisant
+rénal, un contrôle plus rapproché au début. Ils sont alors copiés dans la fiche de ce patient : modifier le
+protocole plus tard ne change pas les programmes déjà ouverts.
+
+**Rien n'est saisi deux fois.** Ce qui est dû se calcule à partir de ce qui existe déjà : les mesures du
+patient, ses résultats d'analyses et ses rendez-vous terminés. Une mesure du jour éteint l'échéance pour la
+semaine ; une consultation terminée repousse la suivante de trois mois.
+
+**Le patient** (dossier, rubrique « Mon suivi ») voit la liste de ce qui est à faire, ce qui est en retard et
+de combien, où il en est de ses objectifs avec la date de la dernière valeur connue, et les conseils. Il est
+rappelé au plus une fois tous les trois jours, par SMS au-delà de quinze jours de retard.
+
+**Perdu de vue.** Un patient sans aucune mesure ni consultation depuis **deux fois l'intervalle prévu** est
+signalé au médecin (notification et email), au plus une fois par mois. L'écran du médecin remonte ces patients
+en premier : c'est le vrai problème du suivi au long cours, bien avant les objectifs.
+
+Protocoles : `backend/care/programs.py`. Rythmes et cibles indicatifs, **à faire valider par un médecin
+référent avant la mise en service**.
+
+## 8.26 Adhésion et renouvellement CMU par mobile money
+
+Adhérer à une mutuelle de santé communautaire demande de se déplacer, de trouver le bureau ouvert et de payer
+en espèces. Beaucoup de ménages ne renouvellent pas, faute d'y penser à temps.
+
+**Le patient** (dossier, rubrique « Mes informations », bloc CMU) saisit sa commune, choisit sa mutuelle,
+coche les personnes du ménage à couvrir parmi ses proches déjà déclarés, et voit **le montant exact avant de
+payer** : la cotisation par personne (3 500 F par défaut) multipliée par le nombre de personnes, pour douze
+mois. Il paie par Wave, Orange Money, Free Money ou carte. Un reçu numéroté est émis.
+
+**La période d'observation est dite sans détour** : une adhésion payée aujourd'hui ne couvre pas les soins de
+demain. L'écran annonce le délai de la mutuelle (90 jours par défaut) avant le paiement, et répète la date de
+début de prise en charge après. Un **renouvellement** ne subit pas cette période : la couverture continue sans
+interruption.
+
+**Ce que Fajma fait, et ne fait pas.** Fajma recueille la demande, encaisse la cotisation et la transmet.
+**Elle ne décide pas de l'adhésion** : c'est la mutuelle qui l'accorde. L'administration Fajma reporte sa
+réponse (« À valider » → « Adhésions CMU ») en saisissant le numéro d'adhérent délivré, ou le motif du refus
+— le ménage est alors prévenu et remboursé. Tant qu'aucune convention n'est signée avec l'Agence de la CMU,
+cette transmission reste manuelle, comme les virements aux médecins.
+
+**Ce que ça change ensuite.** À la validation, une prise en charge est créée pour **chaque personne du
+ménage**, avec le numéro d'adhérent et le taux de la mutuelle. Le tiers payant est donc proposé
+automatiquement à la réservation d'un rendez-vous, sans que le patient ait à ressaisir quoi que ce soit, et la
+part patient est calculée comme pour une IPM ou un assureur.
+
+**Renouvellement.** Soixante jours avant l'échéance, le ménage reçoit une notification et un SMS ; le bouton
+du dossier devient « Renouveler mon adhésion ». L'administration gère les mutuelles partenaires (commune,
+cotisation par personne, période d'observation, taux, ouverture à l'adhésion).
+
+Les cas de gratuité (bénéficiaires des bourses de sécurité familiale, enfants de moins de cinq ans, Plan
+Sésame) ne passent pas par ce circuit : la couverture est déclarée directement, comme aujourd'hui.

@@ -24,16 +24,19 @@ Gravité : 🔴 bloquant pour la commercialisation · 🟠 à traiter avant la m
 | R-16 | 🟡 | Calcul des prochains créneaux à chaque recherche | Mise en cache au-delà de quelques centaines de médecins |
 | R-17 | 🟡 | Autres langues nationales (pulaar, sérère, diola…) | Ajouter un fichier de traduction par langue, avec des traducteurs natifs |
 | R-18 | 🟡 | Données restées sur l'ancienne plateforme du prototype | Décider de leur reprise (script d'import) ou de leur suppression, puis fermer les anciens comptes |
+| R-20 | 🔴 ⚖️ | Catalogues cliniques non validés par un professionnel : intervalles de référence des analyses (`labs/analytes.py`, 74 analyses) et protocoles de suivi des maladies chroniques (`care/programs.py`, 9 protocoles). Ils proposent des bornes et des rythmes à un soignant, qui garde la décision — mais une borne fausse induirait en erreur | Relecture et validation par un biologiste et un médecin référent, consignée par écrit, avant la mise en service ; un seul fichier à modifier dans chaque cas |
+| R-21 | 🟠 ⚖️ | Adhésion CMU : Fajma encaisse la cotisation d'un ménage et la transmet à la mutuelle **sans convention avec l'Agence de la CMU** ; la validation et le remboursement d'un refus sont faits à la main par l'administration | Convention avec l'Agence de la CMU et les mutuelles partenaires (mandat d'encaissement, délai de transmission, remboursement) ; d'ici là, n'ouvrir la fonction qu'avec les mutuelles qui ont donné leur accord écrit |
+| R-22 | 🟡 | Prix des médicaments déclarés par les officines elles-mêmes, sans contrôle : un prix erroné ou périmé peut faire se déplacer un patient pour rien (les prix de plus de 60 jours sont déjà marqués « à confirmer ») | Comparer aux prix publics de la Direction de la Pharmacie et du Médicament quand la liste sera disponible ; signalement d'un écart par le patient |
 | R-19 | 🟠 ⚖️ | Assistant IA de prise de notes : texte de consultation envoyé à un fournisseur d'IA hors Sénégal | Autorisation CDP et contrat avec le fournisseur (ou IA hébergée au Sénégal) avant d'activer en production ; sinon `AI_NOTES_ENABLED=false` (mise en forme locale sans IA) |
 
 ## 5.2 Plan d'action proposé
 
-**Avant tout lancement commercial** : R-01 à R-06 ; hébergement de production au Sénégal, HTTPS, sauvegardes
+**Avant tout lancement commercial** : R-01 à R-06 et **R-20** (validation des catalogues cliniques) ; hébergement de production au Sénégal, HTTPS, sauvegardes
 chiffrées testées ; contrats Twilio, agrégateur USSD et PayDunya en production.
 
-**Dans les 3 mois suivant le lancement** : R-07, R-08, R-09, R-11, R-12, R-14.
+**Dans les 3 mois suivant le lancement** : R-07, R-08, R-09, R-11, R-12, R-14, **R-21** (convention CMU).
 
-**Amélioration continue** : R-15 à R-18.
+**Amélioration continue** : R-15 à R-18 et **R-22**.
 
 ## 5.3 Risques traités depuis la version 1 du dossier
 

@@ -1,6 +1,6 @@
 # Dossier technique et sécurité — Fajma
 
-**Version du dossier :** 7.9 — 14 octobre 2026
+**Version du dossier :** 8.0 — 14 octobre 2026
 **Périmètre :** code source du dépôt `sante-connect-main` (backend Django, frontend React, déploiement), services tiers.
 **Public visé :** acquéreurs, investisseurs, auditeurs techniques et juridiques, équipe technique reprenant le projet.
 
@@ -27,8 +27,8 @@ d'un serveur à l'autre sans réécriture (§ [4.5](04-exploitation.md)).
 | Messages | Twilio : SMS et WhatsApp ; notifications push du navigateur (Web Push, gratuites) |
 | Téléconsultation | Jitsi Meet (serveur public au démarrage, auto-hébergeable) |
 | Assistant IA | Fournisseur configurable via une API compatible OpenAI (Google Gemini par défaut) |
-| Qualité | 443 tests automatisés de l'API ; parcours de bout en bout dans un navigateur réel pour chaque rôle ; intégration continue GitHub Actions |
-| Taille du code | ≈ 14 900 lignes Python (hors tests et migrations), ≈ 3 900 lignes de tests, ≈ 32 600 lignes TypeScript/React |
+| Qualité | 538 tests automatisés de l'API ; parcours de bout en bout dans un navigateur réel pour chaque rôle ; intégration continue GitHub Actions |
+| Taille du code | ≈ 25 200 lignes Python (hors tests et migrations), ≈ 8 000 lignes de tests, ≈ 46 400 lignes TypeScript/React (hors code généré) |
 
 ## 2. Contenu du dossier
 
@@ -55,6 +55,12 @@ d'un serveur à l'autre sans réécriture (§ [4.5](04-exploitation.md)).
   assureurs** avec tiers payant ; **entraide familiale depuis la diaspora** (un proche à l'étranger paie et suit
   les soins d'un parent au pays) ; **ticket virtuel d'hôpital** qui évite la file d'attente ; catalogue de
   médicaments fondé sur la **liste nationale des médicaments essentiels**.
+- **Le parcours de soins sénégalais pris au sérieux** : **lettre de référence et contre-référence** entre les
+  niveaux de la pyramide sanitaire (le document de liaison qui manquait) ; **programmes de suivi des maladies
+  chroniques** avec alerte « patient perdu de vue » ; **résultats d'analyses chiffrés** avec les normes du
+  laboratoire, alerte immédiate sur une valeur critique et courbes d'évolution ; **le générique moins cher et
+  l'officine qui l'a** sur chaque ligne d'ordonnance ; **adhésion et renouvellement CMU payés par mobile money**,
+  avec la période d'observation annoncée avant le paiement.
 - **Et tout le socle attendu d'une plateforme de santé** : réservation (site, WhatsApp, USSD),
   téléconsultation, dossier médical, ordonnances et certificats vérifiables par QR code, paiement mobile avec
   commission et reversement aux médecins, abonnements des médecins, carnet de vaccination et suivi de grossesse, ordonnances transmises aux pharmacies,
@@ -170,3 +176,8 @@ Ces points sont signalés **« À vérifier »**.
 | 7.7 | 14/10/2026 | **Aucun nom de concurrent dans le dossier ni dans le code** : la synthèse ne se compare plus à une plateforme étrangère, elle dit ce que Fajma est — rendez-vous par USSD sans internet, wolof et français, Wave et Orange Money, IPM et mutuelles CMU, entraide familiale depuis la diaspora, ticket virtuel d'hôpital, liste nationale des médicaments essentiels. Commentaire et fichier de tests renommés en conséquence |
 | 7.8 | 14/10/2026 | **Journal d'audit scellé en chaîne** (§ 2.5, § 2.6) : chaque évènement est signé avec le sceau du précédent, toute retouche faite directement en base — la seule que le code ne pouvait pas empêcher — casse la chaîne et `manage.py verifier_journal` nomme l'évènement en cause ; « ancre » à conserver hors du système pour se prémunir aussi de quelqu'un qui contrôlerait le serveur. **Champ non reconnu refusé sur les écrans de consentement** (droits d'un proche aidant, fiche d'urgence) : une faute de frappe ne peut plus faire croire qu'un droit a été retiré |
 | 7.9 | 14/10/2026 | **Cartes refaites en vue 3D** (accueil, recherche de médecins, itinéraire vers un rendez-vous) : rues, quartiers et **bâtiments en relief**, la vue basculant d'elle-même en perspective dès qu'on s'approche. Fond vectoriel libre, sans clé ni compte, **hébergeable sur votre serveur** le jour voulu — aucune dépendance. Les tuiles de Google ne sont pas utilisables hors de son propre outil payant, et le rendu de Snapchat vient d'un prestataire payant : les deux auraient créé la dépendance que le projet évite |
+| 8.0 | 14/10/2026 | **Le générique moins cher, et où le trouver** (§ 8.22) : sur chaque ligne d'une ordonnance, Fajma reconnaît si le médecin a écrit une marque ou la dénomination commune, affiche l'équivalent générique, son prix et l'officine qui l'a déclaré, et l'économie possible (un princeps à 6 000 F contre son générique à 1 500 F). Aucun prix n'est inventé : ils viennent des pharmaciens eux-mêmes, qui tiennent leur catalogue dans leur espace, et un prix de plus de 60 jours est marqué « à confirmer ». Les lignes « non substituable » ne proposent rien : la mention du prescripteur s'impose. Le médecin, lui, voit qu'il a écrit une marque et prescrit en DCI d'un clic |
+| 8.1 | 14/10/2026 | **Résultats d'analyses chiffrés, avec les normes et la courbe** (§ 8.23) : le médecin coche des bilans (NFS, bilan rénal, hépatique, lipidique, prénatal, paludisme, hémostase, thyroïde, drépanocytose…), le laboratoire retrouve exactement les lignes à remplir et saisit les valeurs avec **ses propres normes**, enregistrées avec le résultat. Chaque ligne est repérée (bas, élevé, très bas, très élevé) ; une **valeur critique** (potassium à 7 mmol/L, hémoglobine à 6 g/dL…) alerte le médecin prescripteur par notification et SMS le jour même. Patient et médecin suivent chaque paramètre **en courbe**, avec la bande des valeurs normales. Catalogue de 74 analyses et 12 bilans (`labs/analytes.py`), à faire valider par un biologiste |
+| 8.2 | 14/10/2026 | **Référence et contre-référence** (§ 8.24) : le document de liaison de la pyramide sanitaire, qui manquait. Le soignant adresse son patient à un confrère inscrit ou à une structure nommée (poste de santé, centre de santé, hôpital régional, hôpital national, privé), avec le motif, l'examen clinique, **ce qu'il a déjà fait** et ce qu'il attend ; délai programmé, sous 48 h ou urgent. Le confrère reçoit la lettre dans son espace, ouvre les documents joints et répond par la contre-référence : diagnostic, traitement, et surtout **ce que le référent doit poursuivre**. Réponse revenue sur papier : le référent la saisit, elle reste au dossier. Le patient télécharge la lettre en PDF, avec un second volet contre-référence à remplir à la main |
+| 8.3 | 14/10/2026 | **Programme de suivi des maladies chroniques** (§ 8.25) : le médecin inscrit son patient (hypertension, diabète, drépanocytose, asthme, maladie rénale, VIH, tuberculose, anémie, santé mentale) ; le protocole propose les mesures à relever, les analyses à refaire, le rythme des consultations et les objectifs chiffrés, que le médecin adapte avant de valider. Rien n'est saisi deux fois : les échéances se calculent depuis les mesures, les résultats et les rendez-vous déjà enregistrés. Le patient est rappelé de ce qui est en retard et voit où il en est, en langage simple. Surtout : un patient **sans aucun signe de vie depuis deux fois l'intervalle prévu est signalé au médecin comme perdu de vue** — le vrai problème du suivi au long cours |
+| 8.4 | 14/10/2026 | **Adhésion et renouvellement CMU par mobile money** (§ 8.26) : le ménage choisit sa mutuelle de santé communautaire, coche les personnes à couvrir et paie la cotisation annuelle (3 500 F par personne par défaut) par Wave, Orange Money ou Free Money, le montant exact affiché avant de payer. La **période d'observation est dite sans détour** : une adhésion payée aujourd'hui ne couvre pas les soins de demain ; un renouvellement, lui, ne la subit pas. Fajma ne décide pas de l'adhésion : elle encaisse, transmet, puis enregistre le numéro d'adhérent délivré par la mutuelle — la couverture est alors créée pour chaque personne du ménage et le **tiers payant fonctionne tout de suite à la réservation**, sans ressaisie. Rappel automatique 60 jours avant l'échéance |
