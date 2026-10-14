@@ -5,7 +5,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowLeftRight, Plus, Trash2 } from "lucide-react";
 import { getPatientFile } from "@/api/doctor";
 import { checkPrescription, getMedicines, type SafetyResult } from "@/api/safety";
 import { SafetyAlerts } from "@/components/pro/SafetyAlerts";
@@ -13,6 +13,15 @@ import type { DoctorAppointment, PrescriptionItem, Sex } from "@/api/types";
 import { emptyItem, type PrescriptionDraft } from "@/lib/prescription-draft";
 
 const box = "rounded-lg border border-sunu-line bg-sunu-card px-2.5 py-1.5 text-sm";
+
+/** Même normalisation que le serveur (medical/medicines.py) : sans accents ni ponctuation. */
+const simplify = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 
 export function PrescriptionEditor({
   appt,
@@ -44,6 +53,18 @@ export function PrescriptionEditor({
         .sort((a, b) => a.localeCompare(b, "fr")),
     [medicines],
   );
+  // Nom commercial écrit → sa dénomination commune, pour proposer de prescrire en DCI (le patient
+  // peut alors acheter n'importe quel générique équivalent, souvent beaucoup moins cher).
+  const dciOf = useMemo(() => {
+    const index = new Map<string, string>();
+    for (const m of medicines ?? [])
+      for (const brand of m.brands) index.set(simplify(brand), m.dci);
+    return (written: string) => {
+      const norm = ` ${simplify(written)} `;
+      for (const [brand, dci] of index) if (norm.includes(` ${brand} `)) return dci;
+      return null;
+    };
+  }, [medicines]);
   // Contrôle de sécurité : relancé peu après la dernière frappe, jamais à chaque caractère.
   const [safety, setSafety] = useState<SafetyResult | null>(null);
   const [checking, setChecking] = useState(false);
@@ -170,6 +191,26 @@ export function PrescriptionEditor({
                 </button>
               )}
             </div>
+            {!it.non_substitutable &&
+              (() => {
+                const dci = dciOf(it.name);
+                return dci ? (
+                  <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-sunu-ink/60">
+                    <ArrowLeftRight className="size-3 shrink-0 text-sunu-green" />
+                    Marque. Dénomination commune : <b className="text-sunu-dark">{dci}</b>
+                    <button
+                      type="button"
+                      onClick={() => setItem(i, { name: dci })}
+                      className="font-semibold text-sunu-green hover:underline"
+                    >
+                      prescrire en DCI
+                    </button>
+                    <span className="text-sunu-ink/45">
+                      — le patient pourra prendre le générique le moins cher
+                    </span>
+                  </p>
+                ) : null;
+              })()}
             <input
               value={it.posology}
               onChange={(e) => setItem(i, { posology: e.target.value })}

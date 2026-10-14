@@ -1,5 +1,6 @@
 /** Ordonnances transmises aux pharmacies (patient, pharmacien, administration). */
 import { api } from "./client";
+import type { SubstitutionLine } from "./substitution";
 import type { EditablePharmacy, PrescriptionItem } from "./types";
 
 export type OrderStatus =
@@ -39,6 +40,8 @@ export type PharmacyOrder = {
     /** Délivrances déjà faites (hors cette demande) et maximum autorisé. */
     dispensed?: number;
     max_dispensings?: number;
+    /** Équivalents génériques déclarés par cette officine, ligne par ligne. */
+    substitutions?: SubstitutionLine[];
   };
 };
 

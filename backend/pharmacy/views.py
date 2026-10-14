@@ -72,6 +72,11 @@ def order_dict(o: PrescriptionOrder, *, with_content: bool = False) -> dict:
                 "max_dispensings": max_dispensings(p),
             }
         )
+        # Équivalents génériques que cette officine a elle-même déclarés : le pharmacien voit tout de
+        # suite ce qu'il peut proposer, et les lignes « non substituable » restent intouchables.
+        from .offers import substitutions
+
+        data["prescription"]["substitutions"] = substitutions(p.items or [], pharmacy_ids=[o.pharmacy_id])["lines"]
     return data
 
 

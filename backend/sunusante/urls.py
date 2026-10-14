@@ -21,6 +21,7 @@ from messaging import views as messaging
 from notifications import push, stream
 from notifications import views as notifications
 from payments import views as payments
+from pharmacy import prices as pharmacy_prices
 from pharmacy import views as pharmacy
 from payments import views_finance as finance
 from payments.plans import public_plans
@@ -207,6 +208,7 @@ document_urls = [
     path("<uuid:document_id>/share", medical.share_document),
     path("share-targets", medical.share_targets),
     path("prescriptions/<uuid:prescription_id>", medical.get_prescription),
+    path("prescriptions/<uuid:prescription_id>/substitutions", pharmacy_prices.prescription_substitutions),
     path("prescriptions/verify", medical.verify_prescription),
     path("issued", issued.my_issued_documents),
     path("issued/<uuid:document_id>", issued.get_issued_document),
@@ -321,6 +323,9 @@ pharmacy_urls = [
     path("mine", pharmacy.my_pharmacies),
     path("queries", pharmacy.my_medicine_queries),
     path("answers/<uuid:answer_id>", pharmacy.answer_medicine_query),
+    path("stock", pharmacy_prices.my_stock),
+    path("medicines", pharmacy_prices.medicine_presentations),
+    path("prices", pharmacy_prices.medicine_prices),
 ]
 
 urlpatterns = [

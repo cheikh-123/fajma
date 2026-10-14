@@ -3,7 +3,7 @@ import { BackButton } from "@/components/BackButton";
 import { ThemeToggle } from "@/lib/theme";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Check, Loader2, PackageCheck, Pill, Store, X } from "lucide-react";
+import { ArrowLeftRight, Check, Loader2, PackageCheck, Pill, Store, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   getMyPharmacies,
@@ -14,6 +14,7 @@ import {
   type PharmacyOrder,
   type PharmacyUpdate,
 } from "@/api/pharmacy";
+import type { SubstitutionLine } from "@/api/substitution";
 import type { EditablePharmacy } from "@/api/types";
 import { NotificationBell } from "@/components/NotificationBell";
 import { LogoutButton } from "@/components/LogoutButton";
@@ -23,6 +24,7 @@ import { WEEK } from "@/lib/weekdays";
 import { SecuritySection } from "@/components/SecuritySection";
 import { CredentialsPanel } from "@/components/pro/CredentialsPanel";
 import { MedicineQuestions } from "@/components/pharmacy/MedicineQuestions";
+import { StockEditor } from "@/components/pharmacy/StockEditor";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 import { ageAt } from "@/lib/prescription-text";
 
@@ -99,6 +101,9 @@ function PharmacyPage() {
           ))}
         </div>
         <MedicineQuestions questions={data.medicine_questions ?? []} />
+        <div className="mt-6">
+          <StockEditor />
+        </div>
         <h1 className="mt-8 text-2xl font-bold text-sunu-dark">Ordonnances reçues</h1>
         <div className="mt-6 grid gap-4 lg:grid-cols-3">
           {COLUMNS.map((col) => {
@@ -230,6 +235,22 @@ function PharmacyCard({ pharmacy }: { pharmacy: EditablePharmacy }) {
   );
 }
 
+/**
+ * Équivalent générique que cette officine a elle-même déclaré, pour la ligne en cours. Rien n'est
+ * affiché sur une ligne « non substituable » : la mention du médecin s'impose.
+ */
+function Substitution({ line }: { line?: SubstitutionLine }) {
+  if (!line || line.non_substitutable || !line.cheapest) return null;
+  const saving = line.saving ? ` (−${line.saving.toLocaleString("fr-FR")} F)` : "";
+  return (
+    <span className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-sunu-green">
+      <ArrowLeftRight className="size-3 shrink-0" />
+      Vous avez {line.cheapest.presentation} à {line.cheapest.price.toLocaleString("fr-FR")} F
+      {saving} — à proposer au patient
+    </span>
+  );
+}
+
 function OrderCard({ order }: { order: PharmacyOrder }) {
   const qc = useQueryClient();
   const [price, setPrice] = useState(order.total_price?.toString() ?? "");
@@ -289,6 +310,7 @@ function OrderCard({ order }: { order: PharmacyOrder }) {
                   .filter(Boolean)
                   .join(" · ")}
               </span>
+              <Substitution line={p.substitutions?.[i]} />
             </li>
           ))}
         </ol>

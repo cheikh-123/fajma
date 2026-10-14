@@ -80,3 +80,30 @@ class PrescriptionOrder(BaseModel):
                 fields=["prescription"], condition=models.Q(status__in=OPEN_ORDER_STATUSES), name="one_open_order_per_prescription"
             ),
         ]
+
+
+class MedicineStock(BaseModel):
+    """
+    Prix et disponibilité d'une présentation dans une officine, déclarés par le pharmacien.
+
+    Une ligne = un produit vendu : la dénomination commune (le générique) ou une marque, toutes deux
+    rattachées au même code de `medical/medicines.py`, ce qui permet de proposer au patient l'équivalent
+    le moins cher. Le prix est celui de la boîte, en francs CFA, et porte sa date : passé
+    `PRICE_STALE_DAYS`, il est affiché comme « à confirmer » plutôt que supprimé.
+    """
+
+    PRICE_STALE_DAYS = 60
+
+    pharmacy = models.ForeignKey("directory.Pharmacy", on_delete=models.CASCADE, related_name="medicine_stock")
+    code = models.CharField(max_length=60, db_index=True, help_text="Code du médicament (medical/medicines.py)")
+    presentation = models.CharField(max_length=120, help_text="« Amoxicilline » (générique) ou « Clamoxyl » (marque)")
+    is_generic = models.BooleanField(default=True)
+    price = models.PositiveIntegerField(help_text="Prix de la boîte en F CFA")
+    available = models.BooleanField(default=True)
+    note = models.CharField(max_length=120, blank=True, help_text="Ex. boîte de 12, sirop 60 ml")
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        ordering = ["code", "price"]
+        constraints = [models.UniqueConstraint(fields=["pharmacy", "code", "presentation"], name="unique_pharmacy_presentation")]
+        indexes = [models.Index(fields=["code", "available"])]

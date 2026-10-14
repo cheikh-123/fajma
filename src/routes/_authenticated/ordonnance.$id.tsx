@@ -7,6 +7,7 @@ import { usePrescriptionPdf } from "@/hooks/use-prescription-pdf";
 import { formatDate } from "@/lib/datetime";
 import { drName, patientLine, renewalText } from "@/lib/prescription-text";
 import { FajmaMark } from "@/components/FajmaMark";
+import { GenericSavings } from "@/components/pharmacy/GenericSavings";
 
 const prescriptionQO = (id: string) =>
   queryOptions({
@@ -230,6 +231,7 @@ function PrescriptionPage() {
             </p>
           </div>
         </article>
+        <GenericSavings prescriptionId={id} />
       </main>
     </div>
   );

@@ -36,7 +36,8 @@ class AuditEvent(BaseModel):
         ("refund_processed", "Remboursement effectué (administration)"),
         ("data_export", "Export tableur"),
         ("password_changed", "Mot de passe modifié"),
-        ("password_change_failed", "Échec de changement de mot de passe"),
+        ("password_change_failed", "Échec de changement de mot de passe"),
+
         ("email_change_requested", "Changement d'email demandé"),
         ("email_change_failed", "Échec de changement d'email"),
         ("email_changed", "Adresse email modifiée"),
@@ -44,6 +45,7 @@ class AuditEvent(BaseModel):
         ("inactive_account_purged", "Compte inactif anonymisé (purge automatique)"),
         ("doctor_profile_updated", "Fiche médecin modifiée"),
         ("pharmacy_updated", "Officine modifiée (pharmacien)"),
+        ("pharmacy_price_updated", "Prix ou disponibilité d'un médicament modifié (pharmacien)"),
         ("admin_user_search", "Recherche de compte (administration)"),
         ("admin_user_suspend", "Compte suspendu (administration)"),
         ("admin_user_reactivate", "Compte réactivé (administration)"),
