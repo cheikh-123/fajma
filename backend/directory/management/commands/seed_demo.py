@@ -5,6 +5,9 @@ Remplit la base locale avec des données de démonstration (idempotent) :
     python manage.py seed_demo --accounts   # + comptes de test (admin, médecin, patient)
     python manage.py seed_demo --activity   # + 12 semaines d'activité simulée (tableau de bord, démonstrations)
     python manage.py seed_demo --scenario   # comptes + dossier complet pour tester chaque interface
+
+Le premier appel installe aussi les mutuelles CMU de démonstration et quelques prix de médicaments
+déclarés par les officines (sans quoi « Payer moins cher » et l'adhésion CMU n'ont rien à montrer).
 """
 
 from datetime import time
@@ -28,6 +31,32 @@ DOCTORS = [
     ("Dr Cheikh Fall", "ophtalmologie", "Dakar", "Hôpital Principal", "Ophtalmologue, chirurgie de la cataracte.", 20, 28000, False, ["Français", "Wolof"]),
     ("Dr Marième Diallo", "neurologie", "Dakar", "Ouakam, Dakar", "Neurologue, spécialiste des céphalées.", 11, 32000, True, ["Français", "Anglais"]),
     ("Dr Ousmane Camara", "orthopedie", "Ziguinchor", "Centre-ville, Ziguinchor", "Orthopédiste, traumatologie du sport.", 14, 26000, True, ["Français", "Wolof", "Diola"]),
+]
+
+# Mutuelles de santé communautaires (CMU) de démonstration : nom, région, département, commune.
+MUTUELLES = [
+    ("Mutuelle de santé de Grand-Yoff", "Dakar", "Dakar", "Grand-Yoff", 3500, 90),
+    ("Mutuelle de santé de Pikine", "Dakar", "Pikine", "Pikine", 3500, 90),
+    ("Mutuelle de santé de Thiès Est", "Thiès", "Thiès", "Thiès Est", 3500, 60),
+]
+
+# Prix déclarés par les officines : (code du médicament, présentation, prix en F CFA).
+# L'écart marque/générique est volontairement réaliste : c'est lui que l'écran « Payer moins cher » montre.
+MEDICINE_PRICES = [
+    ("paracetamol", "Doliprane", 1200),
+    ("paracetamol", "Paracétamol", 400),
+    ("amoxicilline", "Clamoxyl", 6000),
+    ("amoxicilline", "Amoxicilline", 1500),
+    ("ibuprofene", "Advil", 2800),
+    ("ibuprofene", "Ibuprofène", 900),
+    ("metformine", "Glucophage", 3200),
+    ("metformine", "Metformine", 1100),
+    ("amlodipine", "Amlor", 4500),
+    ("amlodipine", "Amlodipine", 1300),
+    ("omeprazole", "Mopral", 5200),
+    ("omeprazole", "Oméprazole", 1800),
+    ("artemether_lumefantrine", "Coartem", 3500),
+    ("salbutamol", "Ventoline", 2500),
 ]
 
 # Coordonnées approximatives des cabinets de démonstration (carte des médecins).
@@ -118,6 +147,8 @@ class Command(BaseCommand):
         from insurance.reference import ensure_insurers
 
         ensure_insurers(Insurer)
+        self.create_mutuelles()
+        self.create_prices()
 
         if options["accounts"]:
             self.create_accounts()
@@ -126,6 +157,53 @@ class Command(BaseCommand):
         if options["scenario"]:
             self.create_accounts()
             self.create_scenario()
+
+    def create_mutuelles(self):
+        """Mutuelles CMU ouvertes à l'adhésion (sans quoi le bloc CMU du dossier reste vide)."""
+        from insurance.models import Insurer, Mutuelle
+
+        insurer = Insurer.objects.filter(slug="cmu-mutuelle").first()
+        if not insurer:
+            return
+        for name, region, department, commune, contribution, waiting in MUTUELLES:
+            Mutuelle.objects.update_or_create(
+                name=name,
+                commune=commune,
+                defaults=dict(
+                    insurer=insurer, region=region, department=department,
+                    annual_contribution=contribution, waiting_period_days=waiting, coverage_percent=80,
+                ),
+            )
+        self.stdout.write(self.style.SUCCESS(f"{len(MUTUELLES)} mutuelles CMU"))
+
+    def create_prices(self):
+        """
+        Prix et disponibilités dans les officines de démonstration. Le prix varie légèrement d'une
+        officine à l'autre, comme dans la réalité : c'est ce qui rend la comparaison utile.
+        """
+        from pharmacy.models import MedicineStock
+
+        from medical import substitution as subst
+
+        officines = list(Pharmacy.objects.order_by("name")[:6])
+        if not officines:
+            return
+        lines = 0
+        for index, pharmacy in enumerate(officines):
+            for code, presentation, price in MEDICINE_PRICES:
+                match = next((pr for pr in subst.presentations(code) if pr.label == presentation), None)
+                if not match:
+                    continue
+                # ± 15 % selon l'officine, arrondi aux 50 F supérieurs.
+                adjusted = round(price * (1 + (index - 2) * 0.07) / 50) * 50
+                _, created = MedicineStock.objects.update_or_create(
+                    pharmacy=pharmacy,
+                    code=code,
+                    presentation=match.label,
+                    defaults=dict(is_generic=match.is_generic, price=max(adjusted, 100), available=(index + lines) % 7 != 0),
+                )
+                lines += 1 if created else 0
+        self.stdout.write(self.style.SUCCESS(f"{MedicineStock.objects.count()} prix de médicaments déclarés"))
 
     def create_accounts(self):
         admin, _ = User.objects.get_or_create(email="admin@fajma.local", defaults={"full_name": "Administrateur", "is_staff": True, "is_superuser": True})
@@ -269,13 +347,22 @@ class Command(BaseCommand):
         from directory.models import Credential, Review
 
         patient = User.objects.get(email="patient@fajma.local")
-        if Relative.objects.filter(owner=patient, full_name="Ibou Ndiaye").exists():
-            self.stdout.write("Scénario déjà présent.")
-            return
         doctor = Doctor.objects.get(user__email="medecin@fajma.local")
         cardio = Doctor.objects.get(user__email="cardiologue@fajma.local")
         now = timezone.now().replace(minute=0, second=0, microsecond=0)
         pdf = b"%PDF-1.4\n% Document de demonstration Fajma\n"
+
+        # Blocs ajoutés après coup (biologie chiffrée, référence, suivi chronique, CMU) : chacun se
+        # contrôle lui-même, pour qu'une base de démonstration créée avant ces écrans les reçoive
+        # aussi, sans être remise à zéro.
+        self.scenario_labs(patient, doctor, now)
+        self.scenario_referral(patient, doctor, cardio, now)
+        self.scenario_followup(patient, doctor, now)
+        self.scenario_cmu(patient, now)
+
+        if Relative.objects.filter(owner=patient, full_name="Ibou Ndiaye").exists():
+            self.stdout.write("Scénario déjà présent.")
+            return
 
         # Patiente : téléphone vérifié (connexion par SMS, WhatsApp, USSD), enfant, assurance.
         patient.phone, patient.phone_verified, patient.city = "+221771234567", True, "Dakar"
@@ -367,4 +454,120 @@ class Command(BaseCommand):
         )
         request.documents.set([document])
         ExpertiseMessage.objects.create(request=request, author=doctor, body="Patiente de 34 ans, souffle systolique. Votre avis sur l'analyse jointe ?")
+
         self.stdout.write(self.style.SUCCESS("Scénario de démonstration créé."))
+
+    def scenario_labs(self, patient, doctor, now):
+        """
+        Deux bilans sanguins à trois mois d'écart : valeurs chiffrées, une hors normes, et de quoi
+        tracer une courbe (l'hémoglobine remonte sous traitement).
+        """
+        from datetime import timedelta
+
+        from labs.models import LabOrder, Laboratory, LabResult
+
+        lab = Laboratory.objects.filter(members__isnull=False).distinct().first() or Laboratory.objects.first()
+        if not lab or LabResult.objects.filter(order__patient=patient).exists():
+            return
+        # (jours avant aujourd'hui, hémoglobine, ferritine, glycémie)
+        for days, hb, ferritine, glycemie in ((100, 9.4, 8, 0.95), (6, 11.8, 24, 1.02)):
+            moment = now - timedelta(days=days)
+            order = LabOrder.objects.create(
+                doctor=doctor, patient=patient, laboratory=lab, kind="analyses",
+                tests="- Numération formule sanguine (NFS)\n- Ferritine\n- Glycémie à jeun",
+                requested=["hemoglobine", "ferritine", "glycemie"],
+                status="completed", sent_at=moment, received_at=moment, completed_at=moment,
+                result_note="Anémie microcytaire en cours de correction." if days > 50 else "Nette amélioration.",
+            )
+            LabOrder.objects.filter(pk=order.pk).update(created_at=moment)
+            rows = [
+                ("hemoglobine", "Hémoglobine", "g/dL", hb, 12, 15, 0),
+                ("ferritine", "Ferritine", "ng/mL", ferritine, 15, 150, 1),
+                ("glycemie", "Glycémie à jeun", "g/L", glycemie, 0.70, 1.10, 2),
+            ]
+            for code, label, unit, value, low, high, position in rows:
+                from labs import analytes
+
+                analyte = analytes.BY_CODE[code]
+                result = LabResult.objects.create(
+                    order=order, code=code, label=label, unit=unit, value=value,
+                    ref_low=low, ref_high=high, position=position,
+                    flag=analytes.flag_for(analyte, value, low, high),
+                )
+                LabResult.objects.filter(pk=result.pk).update(created_at=moment)
+
+    def scenario_referral(self, patient, doctor, cardio, now):
+        """Une lettre de référence vers le cardiologue, en attente de sa contre-référence."""
+        from appointments.models import Appointment
+
+        from medical.issuer import issuer_snapshot
+        from referrals.models import Referral
+
+        if Referral.objects.filter(patient=patient).exists():
+            return
+        appointment = (
+            Appointment.objects.filter(patient=patient, doctor=doctor, status="completed").order_by("-scheduled_at").first()
+        )
+        if not appointment:
+            return
+        Referral.objects.create(
+            appointment=appointment, patient=patient, from_doctor=doctor, to_doctor=cardio,
+            to_specialty=cardio.specialty, to_level="hopital_national", to_city=cardio.city, urgency="rapide",
+            reason="Souffle systolique et dyspnée d'effort",
+            summary=(
+                "Patiente de 34 ans, souffle systolique 3/6 au foyer aortique, dyspnée au 2e étage depuis un mois. "
+                "Tension 138/86, pouls 78/min, pas de signe de décompensation."
+            ),
+            done="ECG : rythme sinusal, pas de trouble de la repolarisation. NFS et ferritine récentes jointes.",
+            question="Échocardiographie et avis sur la conduite à tenir",
+            issuer=issuer_snapshot(doctor, appointment),
+            status="sent",
+        )
+
+    def scenario_followup(self, patient, doctor, now):
+        """Programme de suivi de l'hypertension, avec quelques tensions déjà relevées."""
+        from datetime import timedelta
+
+        from care import programs
+        from care.models import FollowUpProgram, Measurement
+
+        if FollowUpProgram.objects.filter(patient=patient).exists():
+            return
+        protocol = programs.BY_CONDITION["hypertension"]
+        FollowUpProgram.objects.create(
+            patient=patient, doctor=doctor, condition_code=protocol.condition, label=protocol.label,
+            started_on=(now - timedelta(days=120)).date(),
+            measurement_rules=[{"kind": m.kind, "every_days": m.every_days, "label": m.label} for m in protocol.measurements],
+            lab_rules=[{"code": rule.code, "every_days": rule.every_days} for rule in protocol.labs],
+            visit_days=protocol.visit_days, targets=dict(protocol.targets),
+            note="Traitement en cours d'adaptation (amlodipine 5 mg).",
+        )
+        # Trois tensions : deux hautes, la dernière revenue dans la cible.
+        for days, systolic, diastolic in ((25, 152, 94), (12, 146, 90), (3, 134, 84)):
+            Measurement.objects.create(
+                patient=patient, kind="blood_pressure", systolic=systolic, diastolic=diastolic, pulse=76,
+                measured_at=now - timedelta(days=days),
+            )
+
+    def scenario_cmu(self, patient, now):
+        """Une adhésion CMU active pour le ménage, et la couverture qui en découle."""
+        from datetime import timedelta
+
+        from insurance.models import Mutuelle, MutuelleEnrollment, PatientCoverage
+
+        mutuelle = Mutuelle.objects.filter(commune="Grand-Yoff").first()
+        if not mutuelle or MutuelleEnrollment.objects.filter(user=patient).exists():
+            return
+        start = (now - timedelta(days=200)).date()
+        until = start + timedelta(days=365)
+        members = [{"name": patient.full_name, "birth_date": None, "relative_id": None, "holder": True}]
+        MutuelleEnrollment.objects.create(
+            mutuelle=mutuelle, user=patient, kind="adhesion", members=members, people_count=1,
+            unit_amount=mutuelle.annual_contribution, amount=mutuelle.annual_contribution,
+            status="active", reference="CMU-DEMO01", paid_at=now - timedelta(days=290),
+            member_number="CMU-GY-004512", valid_from=start, valid_until=until,
+        )
+        PatientCoverage.objects.get_or_create(
+            user=patient, relative=None, insurer=mutuelle.insurer,
+            defaults=dict(member_number="CMU-GY-004512", coverage_percent=mutuelle.coverage_percent, valid_until=until),
+        )

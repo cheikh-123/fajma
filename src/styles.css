@@ -468,15 +468,17 @@ body::before {
     transform: none;
   }
 }
+/* Halo du bouton d'une campagne : à la couleur de la campagne (--fajma-pulse), sinon blanc.
+   Un halo blanc ne se voyait pas en thème clair, le fond de la bande étant lui-même clair. */
 @keyframes fajma-cta-pulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55);
+    box-shadow: 0 0 0 0 var(--fajma-pulse, rgba(255, 255, 255, 0.55));
   }
   70% {
-    box-shadow: 0 0 0 14px rgba(255, 255, 255, 0);
+    box-shadow: 0 0 0 14px transparent;
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+    box-shadow: 0 0 0 0 transparent;
   }
 }
 @keyframes fajma-progress-move {
