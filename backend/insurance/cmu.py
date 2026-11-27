@@ -213,8 +213,19 @@ def refresh_enrollment(request, enrollment_id):
 
 
 def sync_enrollment(enrollment: MutuelleEnrollment) -> str:
+    """
+    Relit l'état du paiement chez l'opérateur, **seulement tant que la demande attend ce paiement**.
+
+    Au-delà, la demande a sa propre vie : payée (en attente de la mutuelle), active (numéro d'adhérent
+    délivré) ou refusée. Relire la facture à ce moment-là la ramènerait à « payée » — une adhésion
+    active redeviendrait en attente, une demande refusée reviendrait d'entre les morts, et le ménage
+    comme l'administration recevraient une seconde fois l'avis de cotisation reçue. Le patient pouvant
+    appeler le rafraîchissement lui-même, la garde est posée ici et non chez l'appelant.
+    """
     from payments.paydunya import sync_invoice
 
+    if enrollment.status != "pending":
+        return enrollment.status
     return sync_invoice(enrollment, on_paid)
 
 

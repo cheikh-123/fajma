@@ -376,7 +376,7 @@ def patient_file(request, patient_id):
             "measurements": measurements_for_doctor(patient),
             "lab_orders": orders_for_doctor(doctor, patient),
             # Paramètres biologiques mesurés au moins deux fois : traçables en courbe.
-            "lab_trends": lab_codes_measured(patient),
+            "lab_trends": lab_codes_measured(patient, prescriber=doctor),
             "stats": {
                 "total": appointments.count(),
                 "no_show": appointments.filter(status="no_show").count(),

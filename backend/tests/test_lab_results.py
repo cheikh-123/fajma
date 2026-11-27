@@ -3,7 +3,7 @@ Résultats d'analyses chiffrés : prescription par bilans, saisie au laboratoire
 alerte au médecin sur une valeur critique, courbe d'évolution et droits d'accès.
 """
 
-from datetime import timedelta
+from datetime import time, timedelta
 
 from django.utils import timezone
 
@@ -220,6 +220,61 @@ class LabResultTests(ApiTestCase):
         self.assertEqual(len(res.data["points"]), 2)
         file = self.client_for(self.doctor.user).get(f"/api/pro/patients/{self.p1.id}").data
         self.assertEqual([t["code"] for t in file["lab_trends"]], ["hemoglobine"])
+
+    def test_doctor_sees_only_the_analyses_he_prescribed(self):
+        """
+        Un confrere qui a vu le patient une fois n'ouvre pas pour autant toute sa biologie : la courbe
+        et la liste des parametres suivis se limitent a ses propres prescriptions.
+        """
+        from directory.models import Doctor, DoctorAvailability
+        from medical.models import DocumentShare, MedicalDocument
+
+        for value in (9.0, 12.5):
+            order = self.order_sent()
+            self.enter(order, [{"code": "hemoglobine", "value": value}])
+
+        # Un second medecin, qui a lui aussi recu le patient (il a donc acces a sa fiche).
+        other_user = User.objects.create_user(email="confrere@test.sn", password=PASSWORD, full_name="Dr Confrere")
+        other = Doctor.objects.create(
+            user=other_user, full_name="Dr Confrere", specialty=self.spec, city="Dakar",
+            consultation_price=10000, is_verified=True, order_number="SN-777", signature_path="s.png",
+        )
+        for weekday in range(1, 6):
+            DoctorAvailability.objects.create(doctor=other, weekday=weekday, start_time=time(14), end_time=time(16))
+        appt = Appointment.objects.create(
+            doctor=other, patient=self.p1, scheduled_at=self.past_visit(), duration_minutes=30,
+            mode="in_person", status="completed", price=10000,
+        )
+        self.assertTrue(appt.pk)
+
+        curve = self.client_for(other_user).get(f"/api/pro/patients/{self.p1.id}/lab-history", {"code": "hemoglobine"})
+        self.assertEqual(curve.status_code, 200)
+        self.assertEqual(curve.data["points"], [])
+        file = self.client_for(other_user).get(f"/api/pro/patients/{self.p1.id}").data
+        self.assertEqual(file["lab_trends"], [])
+
+        # Le prescripteur, lui, voit bien les deux valeurs.
+        mine = self.client_for(self.doctor.user).get(f"/api/pro/patients/{self.p1.id}/lab-history", {"code": "hemoglobine"})
+        self.assertEqual(len(mine.data["points"]), 2)
+
+        # Et si le patient partage le compte rendu avec le confrere, celui-ci le voit.
+        doc = MedicalDocument.objects.create(
+            patient=self.p1, uploaded_by=self.p1, title="Resultats", category="analyse",
+            file_path="x", mime_type="application/pdf", size_bytes=10,
+        )
+        last = LabOrder.objects.filter(patient=self.p1).order_by("-created_at").first()
+        last.results.add(doc)
+        DocumentShare.objects.create(document=doc, doctor=other)
+        curve = self.client_for(other_user).get(f"/api/pro/patients/{self.p1.id}/lab-history", {"code": "hemoglobine"})
+        self.assertEqual(len(curve.data["points"]), 1)
+
+    def test_patient_always_sees_his_whole_series(self):
+        """Le patient, lui, voit tout son historique : la restriction ne vise que les medecins."""
+        for value in (9.0, 12.5):
+            order = self.order_sent()
+            self.enter(order, [{"code": "hemoglobine", "value": value}])
+        mine = self.client_for(self.p1).get("/api/patient/lab-history", {"code": "hemoglobine"})
+        self.assertEqual(len(mine.data["points"]), 2)
 
     def test_another_doctor_cannot_read_the_curve(self):
         order = self.order_sent()

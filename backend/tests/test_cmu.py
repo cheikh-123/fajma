@@ -224,6 +224,32 @@ class CmuTests(ApiTestCase):
         self.assertEqual(len(self.client_for(self.p1).get("/api/insurance/cmu").data), 1)
         self.assertEqual(self.client_for(self.p2).get("/api/insurance/cmu").data, [])
 
+    def test_refresh_never_undoes_a_decided_enrollment(self):
+        """
+        Une adhesion validee (ou refusee) ne se relit plus chez l'operateur : la relire la ramenait a
+        « payee », effacant le numero d'adherent cote demande et renvoyant les avis de cotisation.
+        """
+        enrollment_id = self.ask().data["id"]
+        self.pay(enrollment_id)
+        self.validate(enrollment_id)
+        before = Notification.objects.filter(user=self.p1, title="Cotisation CMU reçue").count()
+        with patch("payments.paydunya.confirm_invoice", return_value=("completed", None)) as confirm:
+            res = self.client_for(self.p1).post(f"/api/insurance/cmu/{enrollment_id}/refresh")
+        self.assertEqual(res.data["status"], "active")
+        self.assertEqual(res.data["member_number"], "CMU-GY-001234")
+        confirm.assert_not_called()  # l'operateur n'est meme pas interroge
+        self.assertEqual(Notification.objects.filter(user=self.p1, title="Cotisation CMU reçue").count(), before)
+
+    def test_refresh_never_revives_a_refused_enrollment(self):
+        enrollment_id = self.ask().data["id"]
+        self.pay(enrollment_id)
+        self.client_for(self.admin).post(
+            f"/api/admin/cmu/{enrollment_id}", {"refuse": True, "reason": "Hors ressort"}, format="json"
+        )
+        with patch("payments.paydunya.confirm_invoice", return_value=("completed", None)):
+            res = self.client_for(self.p1).post(f"/api/insurance/cmu/{enrollment_id}/refresh")
+        self.assertEqual(res.data["status"], "refused")
+
     def test_refresh_reads_the_provider_state(self):
         enrollment_id = self.ask().data["id"]
         with patch("payments.paydunya.confirm_invoice", return_value=("completed", None)):

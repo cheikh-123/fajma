@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -221,8 +222,16 @@ def analytes_catalog(request):
 # ── Patient et médecin : évolution d'un paramètre ────────────────────
 
 
-def history_for(patient, code: str, *, days: int = HISTORY_DAYS, relative=None) -> dict:
-    """Série d'un paramètre dans le temps : de quoi tracer une courbe et voir si ça s'améliore."""
+def history_for(patient, code: str, *, days: int = HISTORY_DAYS, relative=None, prescriber=None) -> dict:
+    """
+    Série d'un paramètre dans le temps : de quoi tracer une courbe et voir si ça s'améliore.
+
+    `prescriber` restreint la série aux analyses que ce médecin a lui-même prescrites, ou dont le
+    patient lui a partagé le compte rendu. C'est la règle déjà appliquée à la fiche patient, où un
+    médecin ne voit que les analyses qu'il a demandées : le dossier du patient ne s'ouvre pas en
+    entier parce qu'un confrère l'a reçu une fois. Sans `prescriber` (le patient lit son propre
+    dossier), toute la série est renvoyée.
+    """
     analyte = analytes.BY_CODE.get(code)
     if not analyte:
         raise ApiError("Analyse inconnue")
@@ -232,6 +241,8 @@ def history_for(patient, code: str, *, days: int = HISTORY_DAYS, relative=None) 
         .select_related("order", "order__laboratory")
         .order_by("created_at")
     )
+    if prescriber is not None:
+        qs = qs.filter(Q(order__doctor=prescriber) | Q(order__results__shares__doctor=prescriber)).distinct()
     qs = qs.filter(order__relative=relative) if relative else qs.filter(order__relative__isnull=True)
     points = [
         {
@@ -298,7 +309,7 @@ def patient_lab_history(request, patient_id):
     from medical.views import doctor_can_see_patient
 
     user = require_user(request)
-    my_doctor(user)
+    doctor = my_doctor(user)
     if not doctor_can_see_patient(user, patient_id):
         raise not_found("Patient introuvable")
     patient = User.objects.filter(id=patient_id).first()
@@ -306,19 +317,20 @@ def patient_lab_history(request, patient_id):
         raise not_found("Patient introuvable")
     code = get_str(request.query_params, "code", required=True, max_len=60)
     audit.log(request, "patient_file_viewed", patient=patient, via="courbe de biologie")
-    return Response(history_for(patient, code))
+    return Response(history_for(patient, code, prescriber=doctor))
 
 
-def codes_measured(patient) -> list[dict]:
-    """Paramètres déjà mesurés au moins deux fois : ceux qui valent la peine d'être suivis en courbe."""
+def codes_measured(patient, prescriber=None) -> list[dict]:
+    """
+    Paramètres déjà mesurés au moins deux fois : ceux qui valent la peine d'être suivis en courbe.
+    `prescriber` limite le décompte à ce que ce médecin a le droit de lire (voir `history_for`).
+    """
     from django.db.models import Count
 
-    rows = (
-        LabResult.objects.filter(order__patient=patient, order__status="completed", value__isnull=False)
-        .values("code")
-        .annotate(n=Count("id"))
-        .filter(n__gte=2)
-    )
+    rows = LabResult.objects.filter(order__patient=patient, order__status="completed", value__isnull=False)
+    if prescriber is not None:
+        rows = rows.filter(Q(order__doctor=prescriber) | Q(order__results__shares__doctor=prescriber))
+    rows = rows.values("code").annotate(n=Count("id", distinct=True)).filter(n__gte=2)
     out = []
     for row in rows:
         analyte = analytes.BY_CODE.get(row["code"])
